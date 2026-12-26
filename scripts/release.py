@@ -6,9 +6,11 @@ Usage:
   release.py rollback PLUGIN VERSION -m REASON [--level {major,minor,patch}]
 
 bump      raise the version in plugin.json and add a row to docs/releases.md
+          and, if the plugin has a CHANGELOG.md, an entry to it
 rollback  restore the plugin's files from the tag PLUGIN--vVERSION, then release
           them under a new, higher version. The level defaults to major if
           VERSION has a different major number, otherwise to patch.
+          CHANGELOG.md is not restored: it keeps its entries and gets a new one.
 """
 import argparse
 import datetime
@@ -22,6 +24,7 @@ from check_marketplace import ROOT, git, json_at, parse_version
 
 HISTORY = ROOT / "docs" / "releases.md"
 TABLE_START = "| Date | Plugin | Version | Changes |\n| :- | :- | :- | :- |\n"
+CHANGELOG = "CHANGELOG.md"
 LEVELS = ("major", "minor", "patch")
 
 
@@ -68,6 +71,14 @@ def with_history_row(plugin, version, summary):
     return text.replace(TABLE_START, TABLE_START + row)
 
 
+def with_changelog_entry(text, version, summary):
+    entry = f"## {version} ({datetime.date.today().isoformat()})\n\n- {' '.join(summary.split())}\n"
+    first = re.search(r"^## ", text, re.M)
+    if first is None:
+        return f"{text.rstrip()}\n\n{entry}"
+    return f"{text[:first.start()]}{entry}\n{text[first.start():]}"
+
+
 def tagged_versions(plugin):
     prefix = f"{plugin}--v"
     tags = git("tag", "--list", f"{prefix}*").split()
@@ -82,6 +93,10 @@ def bump(args, manifest_path):
 
     manifest = with_version(text, new)
     history = with_history_row(args.plugin, new, summary)
+    changelog_path = ROOT / "plugins" / args.plugin / CHANGELOG
+    if changelog_path.is_file():
+        changelog = with_changelog_entry(changelog_path.read_text(encoding="utf-8"), new, summary)
+        changelog_path.write_text(changelog, encoding="utf-8")
     manifest_path.write_text(manifest, encoding="utf-8")
     HISTORY.write_text(history, encoding="utf-8")
     print(f"{args.plugin}: {fmt(old)} -> {new}")
@@ -114,8 +129,14 @@ def rollback(args, manifest_path):
 
     manifest = with_version(git("show", f"{tag}:{manifest_file}"), new)
     history = with_history_row(args.plugin, new, summary)
+    changelog_path = ROOT / directory / CHANGELOG
+    changelog = changelog_path.read_text(encoding="utf-8") if changelog_path.is_file() else None
     # Also deletes tracked files that didn't exist at the tag.
     git("restore", f"--source={tag}", "--staged", "--worktree", "--", directory)
+    if changelog is None and changelog_path.is_file():
+        changelog = changelog_path.read_text(encoding="utf-8")
+    if changelog is not None:
+        changelog_path.write_text(with_changelog_entry(changelog, new, summary), encoding="utf-8")
     manifest_path.write_text(manifest, encoding="utf-8")
     HISTORY.write_text(history, encoding="utf-8")
     print(f"{args.plugin}: {fmt(current)} -> {new}, with the files from {args.version}")

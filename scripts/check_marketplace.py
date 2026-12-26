@@ -16,6 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CATALOG = ".claude-plugin/marketplace.json"
+CHANGELOG_VERSION = re.compile(r"^## (\S+)", re.M)
 SEMVER = re.compile(r"(\d+)\.(\d+)\.(\d+)")
 
 
@@ -68,6 +69,11 @@ def check_files(catalog):
             errors.append(f"{name}: set version in plugin.json only, not in {CATALOG}")
         if not (plugin / "README.md").is_file():
             errors.append(f"{name}: missing README.md")
+        changelog = plugin / "CHANGELOG.md"
+        if changelog.is_file():
+            newest = CHANGELOG_VERSION.search(changelog.read_text(encoding="utf-8"))
+            if newest is None or newest.group(1) != manifest.get("version"):
+                errors.append(f"{name}: the newest CHANGELOG.md entry must be {manifest.get('version')}, as in plugin.json")
         if f"plugins/{name}/README.md" not in root_readme:
             errors.append(f"{name}: not linked from the root README.md")
         if (plugin / "bin").exists():

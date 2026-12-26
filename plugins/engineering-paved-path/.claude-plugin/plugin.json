@@ -1,0 +1,12 @@
+{
+  "name": "engineering-paved-path",
+  "version": "1.0.0",
+  "description": "Shared engineering skills for TypeScript apps: React, Next.js, Fastify, Drizzle, PostgreSQL, Zod, architecture, testing, security and UX review",
+  "author": {
+    "name": "Yurii Kozlov",
+    "url": "https://github.com/yurii-kozlov"
+  },
+  "repository": "https://github.com/yurii-kozlov/dev-digest-ai-marketplace",
+  "license": "MIT",
+  "keywords": ["react", "nextjs", "fastify", "drizzle", "postgresql", "zod", "typescript", "architecture", "testing", "security"]
+}

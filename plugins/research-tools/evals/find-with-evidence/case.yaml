@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: find-with-evidence
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  The researcher agent finds that the retry limit is 5 (src/config.ts), that README.md is out of
+  date, and that src/upload.ts ignores the shared limit. No file is changed.

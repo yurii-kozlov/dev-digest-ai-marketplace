@@ -6,3 +6,5 @@ __pycache__/
 .env
 site/dist/
 site/.astro/
+plugins/*/evals/results/
+.sdd/

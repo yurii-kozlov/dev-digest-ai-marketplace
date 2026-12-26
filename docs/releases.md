@@ -27,7 +27,7 @@ Renaming or removing a whole plugin also needs a `renames` entry. See [CONTRIBUT
    python3 scripts/release.py bump <plugin-name> minor -m "Add the review skill"
    ```
 
-   This updates `version` in `plugin.json` and adds a row to the [release history](#release-history). A new plugin's first version needs no bump, so add its row by hand.
+   This updates `version` in `plugin.json` and adds a row to the [release history](#release-history). If the plugin has a `CHANGELOG.md`, it also adds an entry there. A new plugin's first version needs no bump, so add its row by hand.
 2. Merge into `main`. This is the release: users get the new version the next time they update.
 3. The `Tag releases` workflow then creates a tag such as `example--v0.1.0`. Plugins that depend on a version range of this plugin need these tags, and so do rollbacks.
 
@@ -48,6 +48,7 @@ A rollback is a new release with older files. Users who already updated get it a
 
    If the current version is `1.3.0`, this restores the plugin's files from the tag `<plugin-name>--v1.2.0` and sets the version to `1.3.1`. Going back to a different major version raises MAJOR instead. Use `--level` to choose the number yourself.
 2. Check that the plugin's entries in `marketplace.json` and the root `README.md` still match. The script doesn't change them.
+   The plugin's `CHANGELOG.md` isn't rolled back: it keeps every entry and gets a new one.
 3. Open a pull request and merge it. The new version is tagged like any other release.
 
 The script needs a tag for the version you go back to. Both commands only edit files: they never commit, tag or push.
@@ -58,4 +59,8 @@ Newest first. Start the summary of a breaking release with **Breaking:** and say
 
 | Date | Plugin | Version | Changes |
 | :- | :- | :- | :- |
+| 2026-12-26 | `sdd-engineering` | `1.0.0` | First version, with four agents, the `run-plan`, `workflow-retro` and `spec-writing` skills, and a hook that limits what `spec-creator` can write. Depends on the other three plugins in `^1.0.0` |
+| 2026-12-26 | `architecture-review` | `1.0.0` | First version, with the read-only `architecture-reviewer` agent. Depends on `engineering-paved-path` `^1.0.0` |
+| 2026-12-26 | `research-tools` | `1.0.0` | First version, with the read-only `researcher` agent |
+| 2026-12-26 | `engineering-paved-path` | `1.0.0` | First version, with 13 skills for React, Next.js, Fastify, Drizzle, PostgreSQL, Zod, TypeScript, architecture, testing, security and UX review |
 | 2026-12-26 | `example` | `0.1.0` | First version, with the `/example:hello` skill |
