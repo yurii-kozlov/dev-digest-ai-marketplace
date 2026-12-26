@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "dev-digest-ai",
+  "description": "Claude Code plugins from Dev Digest AI",
+  "owner": {
+    "name": "Yurii Kozlov",
+    "url": "https://github.com/yurii-kozlov"
+  },
+  "plugins": [
+    {
+      "name": "example",
+      "source": "./plugins/example",
+      "description": "Starter plugin with one greeting skill, used as a template for new plugins",
+      "category": "development"
+    }
+  ]
+}

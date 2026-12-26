@@ -1,0 +1,42 @@
+name: Tag releases
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+# No concurrency group: it could drop a queued run, and that version would stay untagged.
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # push tags
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # includes existing tags
+
+      - name: Check marketplace rules
+        run: python3 scripts/check_marketplace.py
+
+      # Plain git instead of `claude plugin tag`, so that this job, which can
+      # write to the repository, doesn't install any packages.
+      - name: Tag new plugin versions
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # Plugins from other repositories are tagged there.
+          plugins=$(jq -r '.plugins[] | select(.source | type == "string") | .name' .claude-plugin/marketplace.json)
+          for plugin in $plugins; do
+            version=$(jq -r .version "plugins/$plugin/.claude-plugin/plugin.json")
+            tag="$plugin--v$version"
+            if git show-ref --verify --quiet "refs/tags/$tag"; then
+              echo "$tag already exists"
+              continue
+            fi
+            git tag -a "$tag" -m "$plugin $version"
+            git push origin "refs/tags/$tag"
+          done
