@@ -59,6 +59,7 @@ Newest first. Start the summary of a breaking release with **Breaking:** and say
 
 | Date | Plugin | Version | Changes |
 | :- | :- | :- | :- |
+| 2026-12-26 | `sdd-engineering` | `1.0.1` | `/sdd-engineering:run-plan` without arguments lists unfinished runs and the plans you can start |
 | 2026-12-26 | `sdd-engineering` | `1.0.0` | First version, with four agents, the `run-plan`, `workflow-retro` and `spec-writing` skills, and a hook that limits what `spec-creator` can write. Depends on the other three plugins in `^1.0.0` |
 | 2026-12-26 | `architecture-review` | `1.0.0` | First version, with the read-only `architecture-reviewer` agent. Depends on `engineering-paved-path` `^1.0.0` |
 | 2026-12-26 | `research-tools` | `1.0.0` | First version, with the read-only `researcher` agent |
