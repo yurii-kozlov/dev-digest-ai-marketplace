@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Browse the catalog</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.th-dark{color-scheme:dark;--bg:#0b0d12;--card:#12151c;--raise:#1b202b;--line:#262d3a;--ctl:#626d83;--ink:#e9ecf2;--mut:#9ba5b6;--acc:#6ea3ff;--on:#0b0d12;--sel:#1a2740;--mark:#2c4a80;--plugin:#6ea3ff;--skill:#5fd08a;--command:#f0a35e;--agent:#b497ff;--hook:#dcc94f;--mcp:#f5788c;--lsp:#56c8d8;--style:#dd9fe4;--monitor:#a5b0c2}
+.th-light{color-scheme:light;--bg:#f6f7f9;--card:#fff;--raise:#edf0f5;--line:#dbe0e8;--ctl:#7b8596;--ink:#161a22;--mut:#556071;--acc:#1f5fcc;--on:#fff;--sel:#dfe9fb;--mark:#c5d9ff;--plugin:#1f5fcc;--skill:#17703d;--command:#9c4c0b;--agent:#6a41c9;--hook:#6d5e00;--mcp:#b52843;--lsp:#0f6878;--style:#8a3895;--monitor:#4f5a6c}
+.pg{container-type:inline-size}
+.pg a{color:var(--acc)}.pg a:hover{text-decoration-thickness:2px}
+.pg button,.pg select{font:inherit;cursor:pointer}
+.pg .row{background:transparent}
+.pg .row:hover,.pg .ghost:hover{background:var(--raise)}
+.pg .card:hover{border-color:var(--ctl)}
+.pg :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.pg .q::placeholder{color:var(--mut);opacity:1}
+.md p,.md ul,.md ol{margin:0;max-width:70ch}.md li{margin-top:6px}
+.md code,.t code{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:14px;overflow-wrap:anywhere}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{text-align:left;vertical-align:top;padding:14px 20px 14px 0;border-bottom:1px solid var(--line)}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:0}
+.pg .fbtn{display:none}
+@container (max-width:760px){.pg .fbtn{display:flex!important}.pg .side{flex-basis:100%!important}.pg .side.shut{display:none!important}.pg .srch{order:3;flex-basis:100%!important}.pg .gh{display:none!important}.pg .row{min-height:44px!important}.pg .facts{order:-1}.pg .h1{font-size:30px!important}.pg .pad{padding-left:16px!important;padding-right:16px!important}.pg .t{min-width:0!important}.t,.t tbody,.t tr,.t th,.t td{display:block;width:auto!important}.t thead{display:none}.pg .t th,.pg .t td{padding:0 0 8px;border:0}.pg .t tbody tr+tr th{padding-top:16px;border-top:1px solid var(--line)}}
+</style>
+</helmet>
+<div class="{{ rootClass }}" style="min-height: 100vh; background: var(--bg); color: var(--ink); font-family: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif; font-size: 16px; line-height: 1.5">
+<header class="pad" style="border-bottom: 1px solid var(--line); padding: 12px 32px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px">
+<a href="Main.dc.html" style="color: var(--ink); font-size: 16px; font-weight: 600; text-decoration: none; display: flex; align-items: center; gap: 12px; min-height: 44px"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 30 30" style="flex: none"><rect width="30" height="30" rx="7" fill="var(--acc)"></rect><path d="M15 9l6 6-6 6-6-6z" fill="var(--on)"></path></svg>Dev Digest AI Marketplace</a>
+<div class="srch" style="flex: 1 1 320px; max-width: 640px; position: relative">
+<label for="q" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)">Search the catalog in English or Ukrainian</label><input id="q" class="q" type="search" autocomplete="off" value="{{ q }}" onChange="{{ setQ }}" placeholder="Describe what you need" style="box-sizing: border-box; width: 100%; height: 44px; padding: 0 16px 0 42px; border: 1px solid var(--ctl); border-radius: 8px; background: var(--card); font-size: 16px; color: var(--ink); font-family: inherit">
+<span style="position: absolute; left: 15px; top: 14px; color: var(--mut); pointer-events: none; display: flex"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" style="flex: none"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5L14 14"></path></svg></span>
+</div>
+<div style="display: flex; align-items: center; gap: 8px">
+<button type="button" class="ghost" onClick="{{ flipTheme }}" aria-label="{{ themeLabel }}" title="{{ themeLabel }}" style="width: 44px; height: 44px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); display: flex; align-items: center; justify-content: center"><sc-if value="{{ isDark }}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10" cy="10" r="3.5"></circle><path d="M10 2v1.5M10 16.5V18M2 10h1.5M16.5 10H18M4.3 4.3l1.1 1.1M14.6 14.6l1.1 1.1M15.7 4.3l-1.1 1.1M5.4 14.6l-1.1 1.1"></path></svg></sc-if><sc-if value="{{ isLight }}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M16.5 12.2A7 7 0 0 1 7.8 3.5a7 7 0 1 0 8.7 8.7z"></path></svg></sc-if></button>
+<a class="gh" href="https://github.com/yurii-kozlov/dev-digest-ai-marketplace" style="color: var(--ink); min-height: 44px; padding: 0 8px; display: flex; align-items: center">GitHub</a>
+</div>
+</header>
+<div class="pad" style="max-width: 1280px; margin: 0 auto; padding: 32px 32px 56px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px 40px">
+<button type="button" class="fbtn" aria-expanded="{{ filtersOpen }}" onClick="{{ flipFilters }}" style="flex: 1 1 100%; min-height: 44px; border: 1px solid var(--ctl); border-radius: 8px; background: var(--card); color: var(--ink); align-items: center; justify-content: center; font-weight: 500">{{ filtersLabel }}</button>
+<aside aria-label="Filters" class="{{ sideClass }}" style="flex: 0 0 244px; min-width: 0; display: flex; flex-direction: column; gap: 26px">
+<div style="display: flex; justify-content: space-between; align-items: center; min-height: 32px"><span style="font-size: 17px; font-weight: 600">Filters</span><sc-if value="{{ hasFilters }}" hint-placeholder-val="{{ false }}"><button type="button" class="ghost" onClick="{{ clearFilters }}" style="min-height: 32px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--acc); font-size: 15px">Clear filters</button></sc-if></div>
+<div role="group" aria-label="Filter by type" style="display: flex; flex-direction: column; gap: 2px">
+<h2 style="margin: 0 0 6px; font-size: 14px; font-weight: 500; color: var(--mut)">Type</h2>
+<sc-for list="{{ typeRows }}" as="c" hint-placeholder-count="5">
+<button type="button" class="row" aria-pressed="{{ c.on }}" onClick="{{ c.toggle }}" style="{{ c.style }}"><span style="display: flex; align-items: center; gap: 12px"><span aria-hidden="true" style="{{ c.dot }}"></span><span>{{ c.t }}</span></span><span style="font-size: 14px; color: var(--mut); font-variant-numeric: tabular-nums">{{ c.n }}</span></button>
+</sc-for>
+</div>
+<div role="group" aria-label="Filter by category" style="display: flex; flex-direction: column; gap: 2px">
+<h2 style="margin: 0 0 6px; font-size: 14px; font-weight: 500; color: var(--mut)">Category</h2>
+<sc-for list="{{ catRows }}" as="c" hint-placeholder-count="5">
+<button type="button" class="row" aria-pressed="{{ c.on }}" onClick="{{ c.toggle }}" style="{{ c.style }}"><span style="display: flex; align-items: center; gap: 12px"><span>{{ c.t }}</span></span><span style="font-size: 14px; color: var(--mut); font-variant-numeric: tabular-nums">{{ c.n }}</span></button>
+</sc-for>
+</div>
+<div role="group" aria-label="Filter by keyword" style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-size: 14px; font-weight: 500; color: var(--mut)">Keywords</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{ keyRows }}" as="c" hint-placeholder-count="14"><button type="button" class="row" aria-pressed="{{ c.on }}" onClick="{{ c.toggle }}" style="{{ c.style }}">{{ c.t }}</button></sc-for>
+</div>
+</div>
+<div role="group" aria-label="Filter by author" style="display: flex; flex-direction: column; gap: 2px">
+<h2 style="margin: 0 0 6px; font-size: 14px; font-weight: 500; color: var(--mut)">Author</h2>
+<sc-for list="{{ authorRows }}" as="c" hint-placeholder-count="5">
+<button type="button" class="row" aria-pressed="{{ c.on }}" onClick="{{ c.toggle }}" style="{{ c.style }}"><span style="display: flex; align-items: center; gap: 12px"><span>{{ c.t }}</span></span><span style="font-size: 14px; color: var(--mut); font-variant-numeric: tabular-nums">{{ c.n }}</span></button>
+</sc-for>
+</div>
+</aside>
+<main style="flex: 999 1 min(560px, 100%); min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px">
+<div><h1 class="h1" style="margin: 0; font-size: 28px; line-height: 1.25; font-weight: 600; letter-spacing: -0.01em">{{ heading }}</h1><p style="margin: 4px 0 0; color: var(--mut)">{{ countText }}</p></div>
+<div style="display: flex; align-items: center; gap: 12px"><label for="sort" style="color: var(--mut); font-size: 15px">Sort by</label><select id="sort" value="{{ sort }}" onChange="{{ setSort }}" style="min-height: 44px; padding: 0 12px; border: 1px solid var(--ctl); border-radius: 8px; background: var(--card); color: var(--ink); font-size: 15px"><option value="rel">Relevance</option><option value="name">Name</option><option value="type">Type</option></select></div>
+</div>
+<sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 15px"><span style="color: var(--mut); margin-right: 4px">Try</span><sc-for list="{{ examples }}" as="e" hint-placeholder-count="3"><button type="button" class="row" onClick="{{ e.run }}" style="min-height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink)">{{ e.t }}</button></sc-for></div></sc-if>
+<sc-if value="{{ notEmpty }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; min-height: 36px; font-size: 15px"><sc-if value="{{ hasTypeWord }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ dropTypeWord }}" aria-label="{{ typeWordLabel }}" style="min-height: 36px; padding: 0 12px; border: 1px solid var(--acc); border-radius: 8px; background: var(--sel); color: var(--ink); display: flex; align-items: center; gap: 10px"><span>Type: {{ typeWordName }}</span><svg aria-hidden="true" width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"></path></svg></button></sc-if><sc-if value="{{ hasWords }}" hint-placeholder-val="{{ false }}"><span style="color: var(--mut)">Searching for <strong style="font-weight: 500; color: var(--ink)">{{ wordsText }}</strong></span></sc-if></div></sc-if>
+<sc-for list="{{ groups }}" as="g" hint-placeholder-count="1">
+<section style="display: flex; flex-direction: column; gap: 14px">
+<sc-if value="{{ g.title }}" hint-placeholder-val="{{ false }}"><h2 style="margin: 16px 0 0; font-size: 19px; font-weight: 600">{{ g.title }}</h2></sc-if>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr)); gap: 16px">
+<sc-for list="{{ g.items }}" as="r" hint-placeholder-count="6">
+<article class="card" style="min-width: 0; padding: 18px 20px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px"><span style="{{ r.badge }}">{{ r.type }}</span><span style="font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 13px; color: var(--mut); overflow-wrap: anywhere; text-align: right">{{ r.parent }}</span></div>
+<h3 style="margin: 4px 0 0; font-size: 18px; line-height: 1.35; font-weight: 600; overflow-wrap: anywhere">{{ r.name }}</h3>
+<p style="margin: 0; text-wrap: pretty"><sc-for list="{{ r.desc }}" as="s" hint-placeholder-count="1"><span style="{{ s.style }}">{{ s.t }}</span></sc-for></p>
+<sc-if value="{{ r.hasExcerpt }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 15px; color: var(--mut); text-wrap: pretty"><sc-for list="{{ r.excerpt }}" as="s" hint-placeholder-count="1"><span style="{{ s.style }}">{{ s.t }}</span></sc-for></p></sc-if>
+<p style="margin: 2px 0 6px; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 13px; color: var(--mut); display: flex; flex-wrap: wrap; gap: 2px 12px"><sc-for list="{{ r.keys }}" as="s" hint-placeholder-count="3"><span style="{{ s.style }}">#{{ s.t }}</span></sc-for></p>
+<div style="margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px"><span style="font-size: 14px; color: var(--mut)">{{ r.author }}</span><div style="display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto"><button type="button" class="ghost" onClick="{{ r.copy }}" title="{{ r.cmd }}" style="min-height: 44px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font-size: 15px; font-weight: 500; display: flex; align-items: center; gap: 8px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" style="flex: none"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"></rect><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"></path></svg><span>{{ r.btn }}</span></button><a href="{{ r.href }}" aria-label="{{ r.openLabel }}" style="min-height: 44px; padding: 0 18px; border-radius: 8px; background: var(--acc); color: var(--on); font-size: 15px; font-weight: 600; text-decoration: none; display: flex; align-items: center">Open</a></div></div>
+</article>
+</sc-for>
+</div>
+</section>
+</sc-for>
+<sc-if value="{{ none }}" hint-placeholder-val="{{ false }}">
+<section style="padding: 32px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); display: flex; flex-direction: column; align-items: flex-start; gap: 14px">
+<h2 style="margin: 0; font-size: 22px; line-height: 1.3; font-weight: 600; overflow-wrap: anywhere">Nothing found for “{{ q }}”</h2>
+<p style="margin: 0; max-width: 60ch">Try fewer or different words. If the marketplace doesn’t have it yet, ask for it: this opens a GitHub issue with your search filled in. Nothing is sent until you submit the issue there.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; padding-top: 6px"><a href="{{ issueUrl }}" style="min-height: 44px; padding: 0 18px; border-radius: 8px; background: var(--acc); color: var(--on); font-weight: 600; text-decoration: none; display: flex; align-items: center">Request a plugin</a><sc-if value="{{ hasFilters }}" hint-placeholder-val="{{ false }}"><button type="button" class="ghost" onClick="{{ clearFilters }}" style="min-height: 44px; padding: 0 18px; border: 1px solid var(--ctl); border-radius: 8px; background: transparent; color: var(--ink); font-weight: 500">Clear filters</button></sc-if></div>
+</section>
+</sc-if>
+<div aria-live="polite" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)">{{ announce }}</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"q":{"editor":"text","default":""},"$preview":{"width":1280,"height":1400}}'>
+const MARKET = 'dev-digest-ai-marketplace';
+const ORDER = ['Plugin', 'Skill', 'Command', 'Agent', 'Hook', 'MCP server', 'LSP server', 'Output style', 'Monitor'];
+const PLUGINS = [
+  { n: 'code-review', v: '1.4.0', c: 'Quality', k: 'review pull-request security', d: 'Reviews changes before you open a pull request, and checks every edited file.' },
+  { n: 'db-migrations', v: '0.3.0', c: 'Data', k: 'database sql schema', d: 'Plans schema changes and reads the database without writing to it.' },
+  { n: 'deploy-checks', v: '2.1.0', c: 'Deployment', k: 'deploy release rollback', d: 'Walks through a release, and stops risky shell commands on production branches.' },
+  { n: 'docs-kit', v: '1.0.3', c: 'Documentation', k: 'readme changelog writing', d: 'Writes and updates the README, changelog and guides from what the code does.' },
+  { n: 'release-digest', v: '', c: 'Documentation', k: 'release summary', d: 'Summarizes merged pull requests into a weekly digest.', ext: true },
+  { n: 'test-writer', v: '0.9.2', c: 'Quality', k: 'testing unit coverage', d: 'Adds missing tests, runs them, and tracks down the flaky ones.' },
+  { n: 'ts-tools', v: '1.2.0', c: 'Languages', k: 'typescript types', d: 'Adds TypeScript code intelligence and helps clear type errors.' },
+];
+const AUTHORS = { 'code-review': 'Platform Team', 'db-migrations': 'Data Platform', 'deploy-checks': 'DevEx', 'docs-kit': 'Docs Guild', 'release-digest': 'Docs Guild', 'test-writer': 'Platform Team', 'ts-tools': 'DevEx' };
+const PARTS = [
+  ['Skill', 'review-code', 'code-review', 'Reviews a diff for bugs, missing tests and unclear names.', 'Read the whole diff before you write a review. Group comments by file and put the most serious first.'],
+  ['Command', 'review-pr', 'code-review', 'Reviews a pull request by number and drafts the comments.', 'Fetch the pull request, then apply the review-code skill to every changed file.'],
+  ['Agent', 'security-reviewer', 'code-review', 'Looks for injection, leaked secrets and unsafe file access.', 'Report only code you can trace from input to effect.'],
+  ['Hook', 'PostToolUse Write|Edit', 'code-review', 'Runs on PostToolUse for Write|Edit.', ''],
+  ['MCP server', 'pr-index', 'code-review', 'Runs a local server with node.', ''],
+  ['Skill', 'plan-migration', 'db-migrations', 'Plans a schema change in steps that can each be undone.', 'Write the backfill before you touch application code.'],
+  ['Agent', 'schema-reviewer', 'db-migrations', 'Checks a migration for locks and missing indexes.', 'Ask for the table size before you review a change to it.'],
+  ['MCP server', 'postgres-readonly', 'db-migrations', 'Runs a local server with node.', ''],
+  ['Skill', 'deploy-checklist', 'deploy-checks', 'Goes through the release checklist and stops at the first failed step.', 'Confirm that tests pass on the release commit, not on the branch.'],
+  ['Command', 'rollback', 'deploy-checks', 'Finds the last good release and prepares the rollback.', 'Never run the rollback without a yes from the user.'],
+  ['Hook', 'PreToolUse Bash', 'deploy-checks', 'Runs on PreToolUse for Bash.', ''],
+  ['Monitor', 'deploy-log', 'deploy-checks', 'Watches the deployment log and reports errors.', ''],
+  ['Skill', 'write-readme', 'docs-kit', 'Writes a README from the project’s code and scripts.', 'Run each command in the README before you include it.'],
+  ['Skill', 'update-changelog', 'docs-kit', 'Adds the latest merged changes to the changelog.', 'Write for the person upgrading, not the person who wrote the code.'],
+  ['Output style', 'plain-docs', 'docs-kit', 'Short sentences, no marketing words.', ''],
+  ['Skill', 'write-tests', 'test-writer', 'Writes unit tests for code that has none.', 'Cover the failure cases before the happy path.'],
+  ['Skill', 'find-flaky-tests', 'test-writer', 'Reruns a suite and lists tests that change result.', 'Change one thing at a time between runs.'],
+  ['Agent', 'test-runner', 'test-writer', 'Runs the tests and reports only the failures.', 'Return the failing test, the message and the file.'],
+  ['LSP server', 'typescript', 'ts-tools', 'Runs typescript-language-server.', ''],
+  ['Skill', 'fix-types', 'ts-tools', 'Clears type errors without using any.', 'Fix the type at its source instead of casting where it is used.'],
+];
+const TYPEWORDS = { plugin: 'Plugin', плагін: 'Plugin', skill: 'Skill', скіл: 'Skill', command: 'Command', команд: 'Command', agent: 'Agent', агент: 'Agent', hook: 'Hook', хук: 'Hook', monitor: 'Monitor', монітор: 'Monitor' };
+const FILLER = new Set('i we need want a an the for to of my me with that and in on some please find мені нам треба потрібен потрібна потрібно хочу для з із на до в у та і й щоб який яка будь ласка знайти'.split(' '));
+const SYN = { ревю: ['review'], перевір: ['review', 'check'], код: ['code'], тест: ['test', 'testing'], безпек: ['security'], розгорта: ['deploy', 'deployment'], деплой: ['deploy'], документ: ['docs', 'readme'], баз: ['database'], міграц: ['migration'], реліз: ['release'], помил: ['error', 'bug'], database: ['schema', 'sql'], bug: ['error'], docs: ['documentation', 'readme'] };
+const norm = (s) => s.toLowerCase().replace(/['’ʼ`]/g, '');
+const toks = (s) => norm(s).match(/[\p{L}\p{N}]+/gu) || [];
+const near = (a, b) => {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0; while (i < a.length && a[i] === b[i]) i++;
+  if (a.length === b.length) return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+  return a.length > b.length ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+};
+const hit = (alt, tok) => tok === alt ? 1 : (alt.length > 1 && tok.startsWith(alt)) ? 0.7 : (alt.length >= 5 && near(alt, tok)) ? 0.5 : 0;
+const DOCS = PLUGINS.map((p) => ({ type: 'Plugin', name: p.n, plugin: p.n, desc: p.d, body: '', p }))
+  .concat(PARTS.map(([type, name, plugin, desc, body]) => ({ type, name, plugin, desc, body, p: PLUGINS.find((x) => x.n === plugin) })))
+  .map((d) => ({ ...d, f: [[8, toks(d.name)], [5, toks(d.p.k)], [3, toks(d.desc)], [1, toks(d.body)]] }));
+const TVAR = { Plugin: 'plugin', Skill: 'skill', Command: 'command', Agent: 'agent', Hook: 'hook', 'MCP server': 'mcp', 'LSP server': 'lsp', 'Output style': 'style', Monitor: 'monitor' };
+const MARK = 'background: var(--mark); color: var(--ink); border-radius: 3px; box-shadow: 0 0 0 2px var(--mark)';
+const EMPTY = { types: [], cats: [], keys: [], authors: [] };
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { q: null, ...EMPTY, noTypeWord: false, copied: '', sort: 'rel', filtersOpen: false }; }
+  parse(q) {
+    let type = null;
+    const words = [];
+    for (const w of toks(q)) {
+      if (FILLER.has(w)) continue;
+      const k = Object.keys(TYPEWORDS).find((x) => w.startsWith(x) && w.length - x.length <= 3);
+      if (k && !type && !this.state.noTypeWord) { type = TYPEWORDS[k]; continue; }
+      if (k && this.state.noTypeWord) continue;
+      words.push(w);
+    }
+    return { type, words };
+  }
+  expand(w) {
+    const key = Object.keys(SYN).filter((k) => w.startsWith(k)).sort((a, b) => b.length - a.length)[0];
+    return [w].concat(key ? SYN[key] : []);
+  }
+  segs(text, alts) {
+    const plain = 'white-space: pre-wrap';
+    if (!alts.length) return [{ t: text, style: plain }];
+    return text.split(/([\p{L}\p{N}’']+)/u).filter(Boolean).map((t) => ({ t, style: alts.some((a) => toks(t).some((x) => hit(a, x))) ? plain + '; ' + MARK : plain }));
+  }
+  copy(key, cmd) {
+    const done = () => { this.setState({ copied: key }); clearTimeout(this.tm); this.tm = setTimeout(() => this.setState({ copied: '' }), 2000); };
+    const fallback = () => {
+      const a = document.createElement('textarea'); a.value = cmd; document.body.append(a); a.select();
+      try { if (document.execCommand('copy')) done(); } catch (e) {} a.remove();
+    };
+    try { navigator.clipboard.writeText(cmd).then(done, fallback); } catch (e) { fallback(); }
+  }
+  initTheme() { let t = this.props.theme; if (!t) { try { t = localStorage.getItem('ddm-theme'); } catch (e) {} } return t === 'light' ? 'light' : 'dark'; }
+  themeVals() {
+    const t = this.state.theme ?? this.initTheme();
+    const next = t === 'dark' ? 'light' : 'dark';
+    return { rootClass: 'pg th-' + t, isDark: t === 'dark', isLight: t === 'light', themeLabel: 'Switch to ' + next + ' theme',
+      flipTheme: () => { this.setState({ theme: next }); if (!this.props.theme) { try { localStorage.setItem('ddm-theme', next); } catch (e) {} } } };
+  }
+  componentWillUnmount() { clearTimeout(this.tm); }
+  renderVals() {
+    const s = this.state;
+    const q = s.q ?? this.props.q ?? '';
+    let { type, words } = this.parse(q);
+    let gs = words.map((w) => this.expand(w));
+    const lost = type && words.length && !DOCS.some((d) => d.type === type && gs.some((g) => g.some((a) => d.f.some(([, ts]) => ts.some((t) => hit(a, t))))));
+    if (lost) { words = words.concat(norm(type)); gs = words.map((w) => this.expand(w)); type = null; }
+    const alts = gs.flat();
+    const types = [...new Set(s.types.concat(type ? [type] : []))];
+    const scored = DOCS.map((d) => {
+      let score = 0, n = 0;
+      for (const g of gs) {
+        let best = 0;
+        for (const a of g) for (const [w, ts] of d.f) for (const t of ts) best = Math.max(best, w * hit(a, t));
+        if (best) n++;
+        score += best;
+      }
+      if (words.length && norm(d.name) === words.join('-')) score += 1000;
+      return { d, score, n };
+    }).filter((r) => !words.length || r.n);
+    const any = (sel, vals) => !sel.length || vals.some((v) => sel.includes(v));
+    const pass = (r, skip) => (skip === 'types' || (types.length ? types.includes(r.d.type) : words.length || r.d.type === 'Plugin'))
+      && (skip === 'cats' || any(s.cats, [r.d.p.c])) && (skip === 'keys' || any(s.keys, r.d.p.k.split(' '))) && (skip === 'authors' || any(s.authors, [AUTHORS[r.d.plugin]]));
+    const byName = (a, b) => a.d.name.localeCompare(b.d.name);
+    const sorts = { rel: (a, b) => b.score - a.score || byName(a, b), name: byName, type: (a, b) => ORDER.indexOf(a.d.type) - ORDER.indexOf(b.d.type) || byName(a, b) };
+    const res = scored.filter((r) => pass(r)).sort(sorts[s.sort]);
+    const flip = (key, v) => () => this.setState((o) => ({ [key]: o[key].includes(v) ? o[key].filter((x) => x !== v) : o[key].concat(v) }));
+    const row = (key, t, on, val, toggle) => ({
+      t, on, n: scored.filter((r) => pass(r, key) && val(r) === t).length, toggle: toggle || flip(key, t),
+      dot: 'flex: none; width: 8px; height: 8px; border-radius: 1px; transform: rotate(45deg); background: var(--' + TVAR[t] + ')',
+      style: 'min-height: 38px; padding: 0 12px; margin: 0 -12px; border: 0; border-radius: 8px; font-size: 15px; display: flex; align-items: center; justify-content: space-between; color: var(--ink); ' + (on ? 'background: var(--sel); font-weight: 500; box-shadow: inset 0 0 0 1px var(--acc)' : ''),
+    });
+    const uniq = (xs) => [...new Set(xs)].sort();
+    const nFilters = types.length + s.cats.length + s.keys.length + s.authors.length;
+    const badge = (t) => MONOF + '; flex: none; padding: 3px 10px; border-radius: 6px; font-size: 13px; font-weight: 500; color: var(--' + TVAR[t] + '); background: color-mix(in srgb, var(--' + TVAR[t] + ') 14%, transparent)';
+    const MONOF = "font-family: 'IBM Plex Mono', ui-monospace, monospace";
+    const card = ({ d }) => {
+      const key = d.type + d.plugin + d.name, isP = d.type === 'Plugin';
+      const cmd = '/plugin install ' + d.plugin + '@' + MARKET;
+      const excerpt = d.body && alts.some((a) => toks(d.body).some((x) => hit(a, x)));
+      return {
+        name: d.name, type: d.type, badge: badge(d.type), cmd, author: AUTHORS[d.plugin], openLabel: 'Open ' + d.name,
+        parent: isP ? (d.p.ext ? 'External' : d.p.v) : d.plugin + ' ' + d.p.v,
+        href: d.plugin === 'release-digest' ? 'External.dc.html' : d.plugin !== 'code-review' ? '#q' : d.name === 'review-code' ? 'Skill.dc.html' : d.type === 'Hook' ? 'Hook.dc.html' : 'Plugin.dc.html',
+        desc: this.segs(d.desc, alts), hasExcerpt: !!excerpt, excerpt: excerpt ? this.segs(d.body, alts) : [],
+        keys: d.p.k.split(' ').map((t) => ({ t, style: alts.some((a) => toks(t).some((x) => hit(a, x))) ? MARK : '' })),
+        btn: s.copied === key ? 'Command copied' : 'Install ' + d.plugin, copy: () => this.copy(key, cmd),
+      };
+    };
+    const full = res.filter((r) => r.n === words.length), part = res.filter((r) => r.n !== words.length);
+    const noun = !words.length && (!types.length || (types.length === 1 && types[0] === 'Plugin')) ? 'plugin' : 'artifact';
+    const count = (n) => n + ' ' + noun + (n === 1 ? '' : 's');
+    const groups = [];
+    if (full.length) groups.push({ title: '', items: full.map(card) });
+    if (part.length) groups.push({ title: 'Partial matches', items: part.map(card) });
+    const countText = !res.length ? 'No matches' : !part.length ? count(res.length) : full.length + ' full match' + (full.length === 1 ? '' : 'es') + ', ' + part.length + ' partial';
+    const set = (v) => this.setState({ q: v, noTypeWord: false });
+    return {
+      ...this.themeVals(), q, setQ: (e) => set(e.target.value), isEmpty: !q.trim(), notEmpty: !!q.trim(),
+      heading: q.trim() ? 'Search results' : 'Browse the catalog', countText,
+      sort: s.sort, setSort: (e) => this.setState({ sort: e.target.value }),
+      examples: ['скіл для рев’ю коду', 'agent for tests', 'deploy checklist'].map((t) => ({ t, run: () => set(t) })),
+      hasTypeWord: !!type, typeWordName: type || '', typeWordLabel: 'Remove type filter ' + type, dropTypeWord: () => this.setState({ noTypeWord: true }),
+      hasWords: words.length > 0, wordsText: gs.map((g, i) => (/[а-яіїєґ]/.test(words[i]) && g[1]) || g[0]).join(', '),
+      typeRows: ORDER.map((t) => row('types', t, types.includes(t), (r) => r.d.type, t === type ? () => this.setState((o) => ({ noTypeWord: true, types: o.types.filter((x) => x !== t) })) : null)),
+      catRows: uniq(PLUGINS.map((p) => p.c)).map((t) => row('cats', t, s.cats.includes(t), (r) => r.d.p.c)),
+      authorRows: uniq(Object.values(AUTHORS)).map((t) => row('authors', t, s.authors.includes(t), (r) => AUTHORS[r.d.plugin])),
+      keyRows: uniq(PLUGINS.flatMap((p) => p.k.split(' '))).map((t) => { const on = s.keys.includes(t); return { t, on, toggle: flip('keys', t), style: MONOF + '; min-height: 32px; padding: 0 10px; border-radius: 6px; font-size: 13px; color: var(--ink); border: 1px solid ' + (on ? 'var(--acc); background: var(--sel)' : 'var(--line); background: var(--card)') }; }),
+      hasFilters: nFilters > 0, clearFilters: () => this.setState({ ...EMPTY, noTypeWord: true }),
+      filtersOpen: s.filtersOpen, flipFilters: () => this.setState((o) => ({ filtersOpen: !o.filtersOpen })), sideClass: 'side' + (s.filtersOpen ? '' : ' shut'),
+      filtersLabel: (s.filtersOpen ? 'Hide filters' : 'Filters') + (nFilters ? ' (' + nFilters + ')' : ''),
+      none: !res.length, groups,
+      issueUrl: 'https://github.com/yurii-kozlov/dev-digest-ai-marketplace/issues/new?template=plugin-request.yml&title=' + encodeURIComponent('Plugin request: ' + q),
+      announce: s.copied ? 'Install command copied' : countText,
+    };
+  }
+}
+</script>
+</body>
+</html>
