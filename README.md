@@ -15,6 +15,10 @@ claude plugin install example@dev-digest-ai
 
 | Plugin | Description |
 | :- | :- |
+| [sdd-engineering](plugins/sdd-engineering/README.md) | Spec Driven Development workflow: turn an idea into a spec, a plan, reviewed and verified code, and a retrospective |
+| [architecture-review](plugins/architecture-review/README.md) | Read-only reviewer agent that checks a change against your project's architectural boundaries and reports findings with evidence |
+| [research-tools](plugins/research-tools/README.md) | Read-only researcher agent that answers a concrete question from your repository or the web, with evidence for every claim |
+| [engineering-paved-path](plugins/engineering-paved-path/README.md) | Shared engineering skills for TypeScript apps: React, Next.js, Fastify, Drizzle, PostgreSQL, Zod, architecture, testing, security and UX review |
 | [example](plugins/example/README.md) | Starter plugin with one greeting skill, used as a template for new plugins |
 
 ## Updates

@@ -1,0 +1,12 @@
+{
+  "name": "research-tools",
+  "version": "1.0.0",
+  "description": "Read-only researcher agent that answers a concrete question from your repository or the web, with evidence for every claim",
+  "author": {
+    "name": "Yurii Kozlov",
+    "url": "https://github.com/yurii-kozlov"
+  },
+  "repository": "https://github.com/yurii-kozlov/dev-digest-ai-marketplace",
+  "license": "MIT",
+  "keywords": ["research", "agent", "read-only", "documentation"]
+}

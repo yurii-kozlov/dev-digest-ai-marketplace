@@ -15,6 +15,7 @@
 - Keep only `plugin.json` in a plugin's `.claude-plugin/`. Components such as `skills/`, `agents/` and `hooks/` go in the plugin root.
 - Plugins are copied when installed, so don't reference files outside the plugin directory. Use `${CLAUDE_PLUGIN_ROOT}` for bundled files in hooks and MCP configs, and `${CLAUDE_PLUGIN_DATA}` for data that must survive updates.
 - Put executables in `scripts/`, not in a top-level `bin/`, which claude.ai and Cowork reject.
+- Skills and agents are public and must work in any project: no paths, names or rules of one particular repository. Call a skill of another plugin by its full name and list that plugin in `dependencies`.
 - Never commit secrets, and don't use Git LFS for plugin files.
 
 ## Check your change
@@ -28,6 +29,19 @@ Once your work is committed, check the version bump against `main` too:
 
 ```bash
 python3 scripts/check_marketplace.py --base origin/main
+```
+
+Run the tests of the scripts and hooks:
+
+```bash
+python3 -m unittest discover tests
+node --test tests/*.test.mjs
+```
+
+If you add or rename an agent or skill, also check that Claude Code finds everything under its full name, such as `sdd-engineering:run-plan`. This starts one short model session:
+
+```bash
+bash scripts/smoke_plugins.sh
 ```
 
 To try a plugin from your working copy:

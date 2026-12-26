@@ -12,6 +12,30 @@
       "source": "./plugins/example",
       "description": "Starter plugin with one greeting skill, used as a template for new plugins",
       "category": "development"
+    },
+    {
+      "name": "sdd-engineering",
+      "source": "./plugins/sdd-engineering",
+      "description": "Spec Driven Development workflow: turn an idea into a spec, a plan, reviewed and verified code, and a retrospective",
+      "category": "development"
+    },
+    {
+      "name": "architecture-review",
+      "source": "./plugins/architecture-review",
+      "description": "Read-only reviewer agent that checks a change against your project's architectural boundaries and reports findings with evidence",
+      "category": "development"
+    },
+    {
+      "name": "research-tools",
+      "source": "./plugins/research-tools",
+      "description": "Read-only researcher agent that answers a concrete question from your repository or the web, with evidence for every claim",
+      "category": "development"
+    },
+    {
+      "name": "engineering-paved-path",
+      "source": "./plugins/engineering-paved-path",
+      "description": "Shared engineering skills for TypeScript apps: React, Next.js, Fastify, Drizzle, PostgreSQL, Zod, architecture, testing, security and UX review",
+      "category": "development"
     }
   ]
 }

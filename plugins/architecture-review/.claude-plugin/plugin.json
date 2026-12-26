@@ -1,0 +1,15 @@
+{
+  "name": "architecture-review",
+  "version": "1.0.0",
+  "description": "Read-only reviewer agent that checks a change against your project's architectural boundaries and reports findings with evidence",
+  "author": {
+    "name": "Yurii Kozlov",
+    "url": "https://github.com/yurii-kozlov"
+  },
+  "repository": "https://github.com/yurii-kozlov/dev-digest-ai-marketplace",
+  "license": "MIT",
+  "keywords": ["architecture", "code-review", "agent", "read-only", "onion"],
+  "dependencies": [
+    { "name": "engineering-paved-path", "version": "^1.0.0" }
+  ]
+}

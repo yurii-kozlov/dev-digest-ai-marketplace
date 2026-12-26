@@ -1,0 +1,17 @@
+{
+  "name": "sdd-engineering",
+  "version": "1.0.0",
+  "description": "Spec Driven Development workflow: turn an idea into a spec, a plan, reviewed and verified code, and a retrospective",
+  "author": {
+    "name": "Yurii Kozlov",
+    "url": "https://github.com/yurii-kozlov"
+  },
+  "repository": "https://github.com/yurii-kozlov/dev-digest-ai-marketplace",
+  "license": "MIT",
+  "keywords": ["sdd", "spec-driven-development", "specification", "planning", "workflow", "agents"],
+  "dependencies": [
+    { "name": "engineering-paved-path", "version": "^1.0.0" },
+    { "name": "research-tools", "version": "^1.0.0" },
+    { "name": "architecture-review", "version": "^1.0.0" }
+  ]
+}

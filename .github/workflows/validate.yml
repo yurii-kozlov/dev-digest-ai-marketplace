@@ -37,6 +37,11 @@ jobs:
         with:
           node-version: 24
 
+      - name: Test scripts and hooks
+        run: |
+          python3 -m unittest discover tests
+          node --test tests/*.test.mjs
+
       # Deliberately unpinned: check against the version users actually run.
       - name: Install Claude Code
         run: |
