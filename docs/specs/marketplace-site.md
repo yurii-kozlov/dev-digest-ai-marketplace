@@ -39,6 +39,7 @@ marketplace.json + plugins/**  →  indexer  →  search index (JSON)  →  sear
 | Part | Choice |
 | :- | :- |
 | Site generator | Astro, static output |
+| Interactive parts | React components inside Astro pages: search, filters, theme switch and copy buttons |
 | Search | MiniSearch, in the browser |
 | Language | TypeScript, Node 24 (same as the current CI) |
 | Location | `site/`, with its own `package.json` and committed lockfile |
@@ -70,6 +71,7 @@ Rules:
 
 - Follow the [manifest reference](https://code.claude.com/docs/en/plugins-reference) for path forms, inline definitions and naming. A single `SKILL.md` at the plugin root also counts as a skill when there is no `skills/` directory and no `skills` key.
 - Show the name users type: `/<plugin>:<skill>` for skills and commands, `<plugin>:<agent>` for agents, including subfolders.
+- Names in an `id` are lowercase and URL-safe. A short hash is added when that would lose characters, so `Bash` and `Bash.*` stay different.
 - One hook artifact is one event and matcher pair. A hooks module (`modules` in `hooks.json`) is also listed as a hook, labelled "Mod".
 - Component fields inside a `marketplace.json` entry are not supported in v1. The build fails and asks to move them to `plugin.json`.
 
@@ -77,13 +79,13 @@ Rules:
 
 | Field | Source |
 | :- | :- |
-| `id` | `<plugin>/<type>/<name>`, unique and stable, also used in the page URL |
+| `id` | `<plugin>` for plugins, otherwise `<plugin>/<type>/<name>`. Unique and stable, also used in the page URL |
 | `type`, `name`, `invocation` | Component |
 | `description` | Frontmatter or manifest. For hooks and servers, generated, such as "Runs on PostToolUse for Write\|Edit" |
 | `plugin`, `version`, `keywords` | `plugin.json` |
 | `category`, `tags` | `marketplace.json` |
-| `body` | Markdown text without frontmatter |
-| `sourcePath` | Repository path, for the GitHub link |
+| `body` | Markdown text without frontmatter. Empty for hooks and servers, whose configuration can contain secrets |
+| `sourcePath` | Repository path, for the GitHub link. `externalUrl` replaces it for external plugins |
 
 ### Errors
 
@@ -192,7 +194,7 @@ This block summarizes what the plugin's files declare:
 **Security**
 - Treat all plugin content as untrusted. Sanitize rendered Markdown with an allowlist: no scripts, event handlers, iframes, forms or `javascript:` links.
 - Insert names, excerpts and queries as text, never as HTML.
-- Load no third-party scripts, fonts or trackers. Set a Content Security Policy that allows scripts only from the site itself.
+- Load no third-party scripts, fonts or trackers. Set a Content Security Policy that allows scripts only from the site itself, plus the hashes of Astro's own inline scripts.
 
 **Accessibility**
 - Meet WCAG 2.2 AA. Everything works from the keyboard, focus is visible, and the result count is announced to screen readers.
