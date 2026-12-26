@@ -59,6 +59,11 @@ jobs:
           done
           exit "$failed"
 
+      - name: Validate the stable channel
+        run: |
+          python3 scripts/build_channel.py "$RUNNER_TEMP/stable"
+          claude plugin validate "$RUNNER_TEMP/stable/marketplace.json" --strict
+
       - name: Install every plugin
         run: |
           claude plugin marketplace add ./

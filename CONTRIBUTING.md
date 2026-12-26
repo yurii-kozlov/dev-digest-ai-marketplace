@@ -44,6 +44,33 @@ If you add or rename an agent or skill, also check that Claude Code finds everyt
 bash scripts/smoke_plugins.sh
 ```
 
+### Evals
+
+Evals check what Claude does with the plugins. They call a model, so run them by hand before a release and put the result in your pull request. From the root of the repository:
+
+```bash
+claude plugin eval . --scaffold --no-publish --model claude-sonnet-5-6 -j 4 \
+  --max-cost-usd 10 --allow-tools Bash Write Edit
+```
+
+This runs every case three times with the plugins and three times without them. The latest results and what a run costs are in the [cost baseline](docs/cost-baseline.md). To run less, add one of these before `--allow-tools`:
+
+- `--case refactor-fat-component`: one case.
+- `--tag negative`: cases where the plugin must hold back, such as a typo that must not start the whole workflow.
+- `--runs 1 --ablation none`: a quick look. Don't draw conclusions from a single run.
+
+A case that needs one plugin goes in `plugins/<plugin-name>/evals/`. A case that needs several goes in `evals/<plugin-name>/` and lists them under `plugins:`, because Claude Code doesn't load a plugin whose dependencies are missing. A change to eval cases only doesn't need a new version: ask for the `no-version-bump` label.
+
+When you write a grader, ask only for what the prompt asks for, and check files or the final answer rather than the whole trace.
+
+The smoke eval checks the versions in the [stable channel](docs/releases.md#stable-channel), or your working copy with `--current`:
+
+```bash
+bash scripts/smoke_eval.sh
+```
+
+### Try it
+
 To try a plugin from your working copy:
 
 ```bash

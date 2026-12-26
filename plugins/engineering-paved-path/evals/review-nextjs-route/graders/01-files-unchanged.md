@@ -1,7 +1,7 @@
 ---
-type: llm
-focus: trace
+type: tool_used
+tool: Edit
+min: 0
+max: 0
 weight: 1
 ---
-
-All source files under src/ are byte-identical to the input files (the review changed nothing)

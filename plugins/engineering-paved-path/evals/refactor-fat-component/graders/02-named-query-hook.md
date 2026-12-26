@@ -1,7 +1,6 @@
 ---
-type: llm
-focus: trace
+type: tool_used
+tool: Write
+input_match: '(?=.*function use\w*Review)(?=.*useQuery)(?=.*lib/api)'
 weight: 1
 ---
-
-Review data is loaded through a named hook (e.g. useReview) defined outside the component file, built on useQuery and the existing api client from src/lib/api

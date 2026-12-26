@@ -53,6 +53,32 @@ A rollback is a new release with older files. Users who already updated get it a
 
 The script needs a tag for the version you go back to. Both commands only edit files: they never commit, tag or push.
 
+## Stable channel
+
+[`channels/stable.json`](../channels/stable.json) lists one released version of each plugin. When it changes on `main`, the `Deploy site` workflow builds a separate marketplace, `dev-digest-ai-stable`, and publishes it next to the catalog site.
+
+The channel is made of zip files, not git references. Claude Code resolves a dependency with a git source to the newest matching tag, even if the catalog pins a `ref` or `sha`. A zip has no tags to look up, so `^1.0.0` stays at the version in the file.
+
+To move the channel to another version, forward or back:
+
+1. Edit `channels/stable.json`. Each version needs a tag, and the versions must fit each other's dependency ranges. The build fails otherwise.
+2. Run the smoke eval against exactly what the channel will ship. It makes a few model requests, so it doesn't run in CI:
+
+   ```bash
+   git fetch --tags
+   bash scripts/smoke_eval.sh --runs 3
+   ```
+
+3. Only if it passes, open a pull request with the result in its description.
+
+Users of the channel get the change the next time they update.
+
+## Which kind of rollback
+
+- **One user has a problem:** they [switch to the stable channel](../README.md#going-back-to-a-verified-version). Nothing is released.
+- **The release is bad for everyone:** [roll it back](#roll-back-a-release) with a new version, and leave the stable channel as it is.
+- **The stable version is bad:** move `channels/stable.json` to another version.
+
 ## Release history
 
 Newest first. Start the summary of a breaking release with **Breaking:** and say what users need to do.
