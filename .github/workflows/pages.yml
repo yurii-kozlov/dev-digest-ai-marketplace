@@ -4,7 +4,9 @@ on:
   push:
     branches: [main]
     paths:
-      - site/public/**
+      - site/**
+      - plugins/**
+      - .claude-plugin/**
       - .github/workflows/pages.yml
   workflow_dispatch:
 
@@ -25,17 +27,27 @@ jobs:
         with:
           persist-credentials: false
 
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Build
+        working-directory: site
+        env:
+          ASTRO_TELEMETRY_DISABLED: 1
+        run: |
+          npm ci
+          npm run build
+
       # The design export has no viewport tag, so phones would show the desktop
       # layout. Add it here to keep the exported files unmodified.
       - name: Add the viewport tag to the design prototype
         run: |
-          sed -i 's|<meta charset="utf-8">|&<meta name="viewport" content="width=device-width, initial-scale=1">|' site/public/design/*.dc.html
+          sed -i 's|<meta charset="utf-8">|&<meta name="viewport" content="width=device-width, initial-scale=1">|' site/dist/design/*.dc.html
 
-      # Static files only for now. Once the Astro site exists, build it here
-      # and upload its output, which includes everything in site/public/.
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
-          path: site/public
+          path: site/dist
 
   deploy:
     needs: build

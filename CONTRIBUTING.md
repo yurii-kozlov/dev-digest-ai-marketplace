@@ -36,3 +36,15 @@ To try a plugin from your working copy:
 claude plugin marketplace add ./
 claude plugin install <plugin-name>@dev-digest-ai
 ```
+
+## Work on the site
+
+The site in `site/` is built from the plugin files with Astro and React. It needs Node 24.
+
+```bash
+cd site
+npm ci
+npm run dev
+```
+
+Before you open a pull request, run `npm test`, `npm run check` and `npm run build`. Every plugin change is also checked by the site build, which fails on broken files. See the [specification](docs/specs/marketplace-site.md).
