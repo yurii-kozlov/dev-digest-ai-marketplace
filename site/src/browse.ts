@@ -1,4 +1,5 @@
 import type { Artifact } from './indexer/index.ts';
+import type { SearchResult } from './search.ts';
 
 export type ArtifactType = Artifact['type'];
 
@@ -16,35 +17,37 @@ export const TYPE_LABELS: Record<ArtifactType, string> = {
   'lsp-server': 'LSP server', 'output-style': 'Output style', workflow: 'Workflow', theme: 'Theme', monitor: 'Monitor',
 };
 
-const words = (text: string) => text.toLowerCase().replace(/['’ʼ`]/g, '').match(/[\p{L}\p{N}]+/gu) ?? [];
-
-/** Every query word must start a word of the artifact. */
-function matchesText(artifact: Artifact, queryWords: string[]) {
-  if (!queryWords.length) return true;
-  const text = words([
-    artifact.name, artifact.plugin, ...artifact.keywords, ...artifact.tags, artifact.description, artifact.body,
-  ].join(' '));
-  return queryWords.every((word) => text.some((candidate) => candidate.startsWith(word)));
-}
-
-/** Results by name, and how many results each filter value would give. */
-export function browse(artifacts: Artifact[], { q, types, categories }: Query) {
-  const queryWords = words(q);
+/** Artifacts that pass the search and filters, best first, and how many results each filter value would give. */
+export function browse(artifacts: Artifact[], query: Query, { type, matches }: SearchResult) {
+  const types = type && !query.types.includes(type) ? [...query.types, type] : query.types;
   const typeCounts: Record<string, number> = {};
   const categoryCounts: Record<string, number> = {};
   const results: Artifact[] = [];
 
   for (const artifact of artifacts) {
-    if (!matchesText(artifact, queryWords)) continue;
-    // With nothing typed and no type selected, the page lists plugins only.
-    const typeOk = types.length ? types.includes(artifact.type) : queryWords.length > 0 || artifact.type === 'plugin';
-    const categoryOk = !categories.length || categories.includes(artifact.category);
+    if (matches && !matches.has(artifact.id)) continue;
+    // With nothing to search for and no type selected, the page lists plugins only.
+    const typeOk = types.length ? types.includes(artifact.type) : matches !== null || artifact.type === 'plugin';
+    const categoryOk = !query.categories.length || query.categories.includes(artifact.category);
     if (categoryOk) typeCounts[artifact.type] = (typeCounts[artifact.type] ?? 0) + 1;
     if (typeOk) categoryCounts[artifact.category] = (categoryCounts[artifact.category] ?? 0) + 1;
     if (typeOk && categoryOk) results.push(artifact);
   }
-  results.sort((a, b) => a.name.localeCompare(b.name, 'en') || a.id.localeCompare(b.id, 'en'));
-  return { results, typeCounts, categoryCounts };
+
+  const score = (artifact: Artifact) => {
+    const match = matches?.get(artifact.id);
+    return match ? (match.exactName ? Infinity : match.score) : 0;
+  };
+  const isFull = (artifact: Artifact) => matches?.get(artifact.id)?.full ?? true;
+  results.sort((a, b) => {
+    const [first, second] = [score(a), score(b)];
+    return (first === second ? 0 : second - first) || a.name.localeCompare(b.name, 'en') || a.id.localeCompare(b.id, 'en');
+  });
+  return {
+    types, typeCounts, categoryCounts,
+    full: results.filter(isFull),
+    partial: results.filter((artifact) => !isFull(artifact)),
+  };
 }
 
 export function readQuery(search: string): Query {

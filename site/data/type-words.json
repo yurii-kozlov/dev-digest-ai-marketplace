@@ -1,0 +1,23 @@
+{
+  "plugin": "plugin",
+  "плагін": "plugin",
+  "skill": "skill",
+  "скіл": "skill",
+  "навичк": "skill",
+  "command": "command",
+  "команд": "command",
+  "agent": "agent",
+  "агент": "agent",
+  "hook": "hook",
+  "хук": "hook",
+  "mcp": "mcp-server",
+  "lsp": "lsp-server",
+  "workflow": "workflow",
+  "воркфло": "workflow",
+  "theme": "theme",
+  "тема": "theme",
+  "тему": "theme",
+  "теми": "theme",
+  "monitor": "monitor",
+  "монітор": "monitor"
+}

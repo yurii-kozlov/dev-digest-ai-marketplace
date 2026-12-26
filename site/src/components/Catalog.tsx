@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { browse, EMPTY_QUERY, type Query, readQuery, TYPE_LABELS, writeQuery } from '../browse.ts';
 import type { Artifact } from '../indexer/index.ts';
+import { createSearch, excerpt, highlight, withoutTypeWord } from '../search.ts';
 import { pageUrl, REPO_URL, url } from '../site.ts';
 import { useCopy } from './useCopy.ts';
 
@@ -12,6 +13,11 @@ interface Props {
 
 const toggled = (values: string[], value: string) =>
   values.includes(value) ? values.filter((other) => other !== value) : [...values, value];
+
+function Highlighted({ text, terms }: { text: string; terms: Set<string> | undefined }) {
+  if (!terms) return text;
+  return highlight(text, terms).map(({ text: part, mark }, index) => (mark ? <mark key={index}>{part}</mark> : part));
+}
 
 export default function Catalog({ artifacts: initial, marketplace }: Props) {
   const [artifacts, setArtifacts] = useState(initial);
@@ -30,7 +36,13 @@ export default function Catalog({ artifacts: initial, marketplace }: Props) {
     return () => window.removeEventListener('popstate', restore);
   }, []);
 
-  const { results, typeCounts, categoryCounts } = useMemo(() => browse(artifacts, query), [artifacts, query]);
+  const searching = query.q.trim() !== '';
+  // Building the index takes time, so it waits for the first query.
+  const search = useMemo(() => (searching ? createSearch(artifacts) : null), [artifacts, searching]);
+  const found = useMemo(() => search?.(query.q) ?? { type: null, words: [], matches: null }, [search, query.q]);
+  const { full, partial, types: activeTypes, typeCounts, categoryCounts } = useMemo(
+    () => browse(artifacts, query, found), [artifacts, query, found],
+  );
   const types = useMemo(() => {
     const present = new Set<string>(artifacts.map((artifact) => artifact.type));
     return Object.entries(TYPE_LABELS).filter(([type]) => present.has(type));
@@ -47,11 +59,17 @@ export default function Catalog({ artifacts: initial, marketplace }: Props) {
     history[method](null, '', location.pathname + writeQuery(next));
   };
 
-  const filterCount = query.types.length + query.categories.length;
-  const clearFilters = () => update({ types: [], categories: [] });
-  const searching = query.q.trim() !== '';
-  const noun = !searching && query.types.every((type) => type === 'plugin') ? 'plugin' : 'artifact';
-  const countText = results.length ? `${results.length} ${noun}${results.length === 1 ? '' : 's'}` : 'No matches';
+  const filterCount = activeTypes.length + query.categories.length;
+  const dropTypeWord = found.type ? withoutTypeWord(query.q) : query.q;
+  const clearFilters = () => update({ q: dropTypeWord, types: [], categories: [] });
+  const toggleType = (type: string) => update(type === found.type
+    ? { q: dropTypeWord, types: query.types.filter((other) => other !== type) }
+    : { types: toggled(query.types, type) });
+  const total = full.length + partial.length;
+  const noun = !found.matches && activeTypes.every((type) => type === 'plugin') ? 'plugin' : 'artifact';
+  const countText = !total ? 'No matches'
+    : partial.length ? `${full.length} full ${full.length === 1 ? 'match' : 'matches'}, ${partial.length} partial`
+      : `${total} ${noun}${total === 1 ? '' : 's'}`;
 
   const filter = (label: string, count: number, on: boolean, toggle: () => void, type?: string) => (
     <button key={label} type="button" className="filter" aria-pressed={on} onClick={toggle}>
@@ -60,6 +78,34 @@ export default function Catalog({ artifacts: initial, marketplace }: Props) {
       <span className="count">{count}</span>
     </button>
   );
+
+  const card = (artifact: Artifact) => {
+    const terms = found.matches?.get(artifact.id)?.terms;
+    const context = terms ? excerpt(artifact.body, terms) : '';
+    const command = `/plugin install ${artifact.plugin}@${marketplace}`;
+    return (
+      <li key={artifact.id} className="card">
+        <div className="card-top">
+          <span className="badge" data-type={artifact.type}>{TYPE_LABELS[artifact.type]}</span>
+          <span className="mono muted">
+            {[artifact.type !== 'plugin' && artifact.plugin, artifact.version].filter(Boolean).join(' ')}
+          </span>
+        </div>
+        <h3>{artifact.name}</h3>
+        <p><Highlighted text={artifact.description} terms={terms} /></p>
+        {context && <p className="excerpt muted"><Highlighted text={context} terms={terms} /></p>}
+        {artifact.keywords.length > 0 && (
+          <p className="mono muted">{artifact.keywords.map((keyword) => `#${keyword}`).join('  ')}</p>
+        )}
+        <div className="card-actions">
+          <button type="button" className="ghost" title={command} onClick={() => copy(artifact.id, command)}>
+            {copied === artifact.id ? 'Command copied' : `Install ${artifact.plugin}`}
+          </button>
+          <a className="button primary" href={pageUrl(artifact.id)} aria-label={`Open ${artifact.name}`}>Open</a>
+        </div>
+      </li>
+    );
+  };
 
   return (
     <div className="catalog">
@@ -86,8 +132,7 @@ export default function Catalog({ artifacts: initial, marketplace }: Props) {
         <div role="group" aria-labelledby="filter-type">
           <h3 id="filter-type">Type</h3>
           {types.map(([type, label]) => filter(
-            label, typeCounts[type] ?? 0, query.types.includes(type),
-            () => update({ types: toggled(query.types, type) }), type,
+            label, typeCounts[type] ?? 0, activeTypes.includes(type), () => toggleType(type), type,
           ))}
         </div>
         {categories.length > 0 && (
@@ -107,34 +152,31 @@ export default function Catalog({ artifacts: initial, marketplace }: Props) {
           <p className="muted" role="status">{countText}</p>
         </div>
 
-        {results.length > 0 ? (
+        {(found.type || found.words.length > 0) && (
+          <div className="understood">
+            {found.type && (
+              <button
+                type="button" className="chip" aria-label={`Remove type filter: ${TYPE_LABELS[found.type as keyof typeof TYPE_LABELS]}`}
+                onClick={() => update({ q: dropTypeWord })}
+              >
+                Type: {TYPE_LABELS[found.type as keyof typeof TYPE_LABELS]} <span aria-hidden="true">×</span>
+              </button>
+            )}
+            {found.words.length > 0 && <span className="muted">Searching for <strong>{found.words.join(', ')}</strong></span>}
+          </div>
+        )}
+
+        {total > 0 ? (<>
+          {full.length > 0 && (
           <ul className="cards">
-            {results.map((artifact) => {
-              const command = `/plugin install ${artifact.plugin}@${marketplace}`;
-              return (
-                <li key={artifact.id} className="card">
-                  <div className="card-top">
-                    <span className="badge" data-type={artifact.type}>{TYPE_LABELS[artifact.type]}</span>
-                    <span className="mono muted">
-                      {[artifact.type !== 'plugin' && artifact.plugin, artifact.version].filter(Boolean).join(' ')}
-                    </span>
-                  </div>
-                  <h2>{artifact.name}</h2>
-                  <p>{artifact.description}</p>
-                  {artifact.keywords.length > 0 && (
-                    <p className="mono muted">{artifact.keywords.map((keyword) => `#${keyword}`).join('  ')}</p>
-                  )}
-                  <div className="card-actions">
-                    <button type="button" className="ghost" title={command} onClick={() => copy(artifact.id, command)}>
-                      {copied === artifact.id ? 'Command copied' : `Install ${artifact.plugin}`}
-                    </button>
-                    <a className="button primary" href={pageUrl(artifact.id)} aria-label={`Open ${artifact.name}`}>Open</a>
-                  </div>
-                </li>
-              );
-            })}
+            {full.map(card)}
           </ul>
-        ) : (
+          )}
+          {partial.length > 0 && (<>
+            <h2>Partial matches</h2>
+            <ul className="cards">{partial.map(card)}</ul>
+          </>)}
+        </>) : (
           <div className="card empty">
             <h2>{searching ? `Nothing found for “${query.q.trim()}”` : 'Nothing found'}</h2>
             <p>

@@ -10,6 +10,7 @@
   --accent: light-dark(#1f5fcc, #6ea3ff);
   --on-accent: light-dark(#fff, #0b0d12);
   --selected: light-dark(#dfe9fb, #1a2740);
+  --mark: light-dark(#c5d9ff, #2c4a80);
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 :root[data-theme='light'] { color-scheme: light; }
@@ -149,7 +150,7 @@ main { max-width: 1280px; margin: 0 auto; padding: 24px 32px 56px; }
   border-radius: 12px;
   background: var(--card);
 }
-.card h2 { font-size: 18px; line-height: 1.35; font-weight: 600; overflow-wrap: anywhere; }
+.card :is(h2, h3) { font-size: 18px; line-height: 1.35; font-weight: 600; overflow-wrap: anywhere; }
 .card-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .badge {
   flex: none;
@@ -168,6 +169,12 @@ main { max-width: 1280px; margin: 0 auto; padding: 24px 32px 56px; }
   padding-top: 12px;
   border-top: 1px solid var(--line);
 }
+.results > h2 { margin-top: 12px; font-size: 19px; font-weight: 600; }
+.excerpt { font-size: 15px; }
+mark { border-radius: 3px; background: var(--mark); color: var(--ink); }
+.understood { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 15px; }
+.understood strong { color: var(--ink); font-weight: 500; }
+.chip { min-height: 36px; padding: 0 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--selected); }
 .empty p { max-width: 60ch; }
 .empty .card-actions { justify-content: flex-start; border: 0; }
 
