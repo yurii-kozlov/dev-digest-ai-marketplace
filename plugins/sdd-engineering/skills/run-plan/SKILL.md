@@ -34,8 +34,14 @@ it with a general-purpose agent.
 | `--design <path>` | visual reference for UI steps, passed to the implementer |
 | everything else | notes for the implementer, about **how** only. A note that changes **what** is built needs a new plan: ask the user to run the planner again |
 
-With no plan and no `--resume`, say: "Run the implementation-planner agent first and save its plan to
-`docs/plans/<slug>.md`", and stop.
+With no plan and no `--resume`, don't start anything. Show what can be run, and stop:
+- unfinished runs: each `.sdd/runs/<slug>/state.json` whose `stage` isn't `done`, with its stage and
+  the command `/sdd-engineering:run-plan --resume <slug>`;
+- plans: each `docs/plans/*.md` with `# Development Plan:` that has no run yet, with the command
+  `/sdd-engineering:run-plan docs/plans/<slug>.md`.
+
+If there are none, say: "Run the implementation-planner agent first and save its plan to
+`docs/plans/<slug>.md`".
 
 ## Stages
 

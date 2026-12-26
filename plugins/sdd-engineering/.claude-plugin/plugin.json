@@ -1,6 +1,6 @@
 {
   "name": "sdd-engineering",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Spec Driven Development workflow: turn an idea into a spec, a plan, reviewed and verified code, and a retrospective",
   "author": {
     "name": "Yurii Kozlov",
