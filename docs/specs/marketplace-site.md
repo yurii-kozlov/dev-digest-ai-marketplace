@@ -44,7 +44,7 @@ marketplace.json + plugins/**  →  indexer  →  search index (JSON)  →  sear
 | Language | TypeScript, Node 24 (same as the current CI) |
 | Location | `site/`, with its own `package.json` and committed lockfile |
 
-The design prototype is in `site/public/design/` and is served at `/design/`. It is an unmodified export with sample data (only `index.html` was added), so don't build the site on its files. Until the real site exists, `site/public/index.html` redirects to the prototype. Remove that file when Astro generates the home page.
+The design prototype is in `site/public/design/` and is served at `/design/`. It is an unmodified export with sample data (only `index.html` was added), so don't build the site on its files.
 
 The indexer only reads and parses files. It must never execute or import anything from `plugins/`, because pull requests can contain untrusted code.
 

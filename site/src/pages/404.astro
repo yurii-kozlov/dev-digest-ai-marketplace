@@ -1,0 +1,12 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { url } from '../site.ts';
+---
+
+<Layout title="Page not found · Dev Digest AI Marketplace" description="No plugin or artifact lives at this address.">
+  <div class="message">
+    <h1>Page not found</h1>
+    <p>No plugin or artifact lives at this address. Search for it by what it does.</p>
+    <a class="button primary" href={url()}>Search the catalog</a>
+  </div>
+</Layout>

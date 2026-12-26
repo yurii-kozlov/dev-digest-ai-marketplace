@@ -1,0 +1,103 @@
+---
+import { TYPE_LABELS } from '../../../browse.ts';
+import { loadCatalog, loadRenames, marketplace } from '../../../catalog.ts';
+import CopyCommand from '../../../components/CopyCommand.tsx';
+import PageHead from '../../../components/PageHead.astro';
+import Runs from '../../../components/Runs.astro';
+import Layout from '../../../layouts/Layout.astro';
+import { renderMarkdown, withoutTitle } from '../../../markdown.ts';
+import { pageUrl, REPO, sourceUrl, url } from '../../../site.ts';
+
+export async function getStaticPaths() {
+  const { artifacts } = await loadCatalog();
+  const names = artifacts.filter(({ type }) => type === 'plugin').map(({ name }) => name);
+  return [...names, ...(await loadRenames()).keys()].map((plugin) => ({ params: { plugin } }));
+}
+
+const { plugin: name } = Astro.params;
+const { artifacts, details } = await loadCatalog();
+const plugin = artifacts.find(({ id }) => id === name);
+const detail = details.get(name);
+const renamed = plugin ? null : (await loadRenames()).get(name);
+if (renamed) return Astro.redirect(pageUrl(renamed));
+
+const order = Object.keys(TYPE_LABELS);
+const parts = artifacts
+  .filter((artifact) => artifact.plugin === name && artifact.type !== 'plugin')
+  .sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type) || a.name.localeCompare(b.name, 'en'));
+const facts = plugin && detail && [
+  { label: 'Version', value: plugin.version },
+  ...detail.facts,
+  { label: 'Category', value: plugin.category },
+  { label: 'Keywords', value: plugin.keywords.join(', ') },
+].filter(({ value }) => value);
+const readme = detail?.content;
+---
+
+{plugin && detail && facts ? (
+  <Layout title={`${plugin.name} · Dev Digest AI Marketplace`} description={plugin.description}>
+    <PageHead artifact={plugin} />
+    <div class="page">
+      <div class="page-main">
+        <section class="panel">
+          <h2>Install</h2>
+          <CopyCommand client:load label="Add the marketplace" command={`/plugin marketplace add ${REPO}`} />
+          <CopyCommand client:load label="Install the plugin" command={`/plugin install ${plugin.name}@${marketplace.name}`} />
+        </section>
+
+        {plugin.sourcePath === null ? (
+          <section class="panel">
+            <h2>Hosted elsewhere</h2>
+            <p>This plugin is hosted in another repository. Its contents are not shown here.</p>
+            {plugin.externalUrl && <p><a href={plugin.externalUrl}>Open the source repository</a></p>}
+          </section>
+        ) : (
+          <>
+            <section class="panel">
+              <h2>Contents</h2>
+              {parts.length === 0 && <p>This plugin has no components.</p>}
+              <ul class="contents">
+                {parts.map((part) => (
+                  <li>
+                    <span class="badge" data-type={part.type}>{TYPE_LABELS[part.type]}</span>
+                    <div>
+                      <p>
+                        <a href={pageUrl(part.id)}><strong>{part.name}</strong></a>
+                        {part.invocation && <span class="mono muted">{part.invocation}</span>}
+                      </p>
+                      <p class="muted">{part.description}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+            <Runs runs={detail.runs} root={plugin.sourcePath} />
+            {readme?.markdown && (
+              <section class="panel">
+                <div class="panel-head">
+                  <h2>README</h2>
+                  <a href={sourceUrl(readme.file)}>View on GitHub</a>
+                </div>
+                <div class="markdown" set:html={renderMarkdown(withoutTitle(readme.markdown), readme.file)} />
+              </section>
+            )}
+          </>
+        )}
+      </div>
+      <aside class="panel" aria-label="Details">
+        <dl>
+          {facts.map(({ label, value }) => <><dt>{label}</dt><dd>{value}</dd></>)}
+          {plugin.sourcePath && <><dt>Source</dt><dd><a href={sourceUrl(plugin.sourcePath, 'tree')}>{plugin.sourcePath}</a></dd></>}
+        </dl>
+      </aside>
+    </div>
+  </Layout>
+) : (
+  <Layout title={`${name} was removed · Dev Digest AI Marketplace`} description="This plugin is no longer in the marketplace.">
+    <div class="message">
+      <h1>{name} was removed</h1>
+      <p>This plugin is no longer in the marketplace. Another one may do the same job.</p>
+      <a class="button primary" href={url()}>Search the catalog</a>
+    </div>
+  </Layout>
+)}

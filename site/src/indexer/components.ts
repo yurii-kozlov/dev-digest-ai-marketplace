@@ -1,4 +1,7 @@
 import path from 'node:path';
+import {
+  agentLines, configContent, type Content, type Detail, hookLines, markdownFacts, redactText, type RunLine, serverLines, skillLines,
+} from './details.ts';
 import { asList, asText, isObject, type Json, type PluginFiles } from './files.ts';
 
 export type ComponentType =
@@ -23,6 +26,8 @@ export interface Component {
   body: string;
   /** Absolute path of the file that defines the component. */
   file: string;
+  /** For pages only: kept out of the search index. */
+  detail: Detail;
 }
 
 type Reader = (files: PluginFiles, manifest: Json, manifestFile: string) => Promise<Component[]>;
@@ -38,6 +43,16 @@ function describe(files: PluginFiles, file: string, value: unknown, what: string
   if (!description) files.warn(file, `${what} has no description`);
   return description;
 }
+
+/** Details of a component defined by one file. `lines` is what it can run. */
+function detailOf(
+  files: PluginFiles, file: string, item: string, name: string, lines: RunLine[], content: Content | null, facts: Detail['facts'] = [],
+): Detail {
+  return { facts, runs: lines.length ? [{ item, name, lines, files: [files.repoPath(file)] }] : [], content };
+}
+
+const textContent = (files: PluginFiles, file: string, raw: string, markdown: string | null = null): Content =>
+  ({ file: files.repoPath(file), markdown, raw });
 
 /** Files from a manifest key that replaces the default directory. */
 async function replaceable(
@@ -82,19 +97,29 @@ const skills: Reader = async (files, manifest, manifestFile) => {
   }
 
   return Promise.all([...found].map(async (file): Promise<Component> => {
-    const { data, body } = await files.markdown(file);
+    const { data, body, text } = await files.markdown(file);
     const directory = path.dirname(file);
     const name = asText(data.name) || (directory === files.root ? files.plugin : path.basename(directory));
     return {
       type: 'skill', name, invocation: `/${files.plugin}:${name}`,
       description: describe(files, file, data.description, 'skill'), body, file,
+      detail: detailOf(files, file, 'Skill', name, skillLines(data, body), textContent(files, file, text, body), markdownFacts(data)),
     };
   }));
 };
 
 const commands: Reader = async (files, manifest, manifestFile) => {
-  const command = (name: string, description: string, body: string, file: string): Component =>
-    ({ type: 'command', name, invocation: `/${files.plugin}:${name}`, description, body, file });
+  const command = (name: string, description: string, data: Json, body: string, text: string, file: string): Component => ({
+    type: 'command', name, invocation: `/${files.plugin}:${name}`, description, body, file,
+    detail: detailOf(files, file, 'Command', name, skillLines(data, body), textContent(files, file, text, body), markdownFacts(data)),
+  });
+  /** Settings in the manifest entry win over the file's frontmatter. */
+  const settings = (entry: Json, data: Json = {}): Json => ({
+    ...data,
+    ...(entry.model !== undefined && { model: entry.model }),
+    ...(entry.argumentHint !== undefined && { 'argument-hint': entry.argumentHint }),
+    ...(entry.allowedTools !== undefined && { 'allowed-tools': entry.allowedTools }),
+  });
 
   if (isObject(manifest.commands)) {
     return Promise.all(Object.entries(manifest.commands).map(async ([name, entry]) => {
@@ -103,18 +128,20 @@ const commands: Reader = async (files, manifest, manifestFile) => {
       }
       if (entry.source === undefined) {
         const description = describe(files, manifestFile, entry.description, `command "${name}"`);
-        return command(name, description, asText(entry.content), manifestFile);
+        const content = asText(entry.content);
+        return command(name, description, settings(entry), content, content, manifestFile);
       }
       const file = await files.declared(entry.source, manifestFile);
-      const { data, body } = await files.markdown(file);
-      return command(name, describe(files, file, entry.description ?? data.description, 'command'), body, file);
+      const { data, body, text } = await files.markdown(file);
+      const description = describe(files, file, entry.description ?? data.description, 'command');
+      return command(name, description, settings(entry, data), body, text, file);
     }));
   }
 
   const found = await replaceable(files, manifestFile, manifest.commands, 'commands', '.md', true);
   return Promise.all([...found].map(async ([file, directory]) => {
-    const { data, body } = await files.markdown(file);
-    return command(scopedName(directory, file), describe(files, file, data.description, 'command'), body, file);
+    const { data, body, text } = await files.markdown(file);
+    return command(scopedName(directory, file), describe(files, file, data.description, 'command'), data, body, text, file);
   }));
 };
 
@@ -126,19 +153,24 @@ const agents: Reader = async (files, manifest, manifestFile) => {
   }
   const found = await replaceable(files, manifestFile, manifest.agents, 'agents', '.md', true);
   return Promise.all([...found].map(async ([file, directory]): Promise<Component> => {
-    const { data, body } = await files.markdown(file);
+    const { data, body, text } = await files.markdown(file);
     const name = scopedName(directory, file, asText(data.name) || undefined);
     return {
       type: 'agent', name, invocation: `${files.plugin}:${name}`,
       description: describe(files, file, data.description, 'agent'), body, file,
+      detail: detailOf(files, file, 'Agent', name, agentLines(data), textContent(files, file, text, body), markdownFacts(data)),
     };
   }));
 };
 
 const hooks: Reader = async (files, manifest, manifestFile) => {
   const found = new Map<string, Component>();
-  const add = (name: string, description: string, file: string) => {
-    if (!found.has(name)) found.set(name, { type: 'hook', name, invocation: null, description, body: '', file });
+  const groupsByName = new Map<string, Json[]>();
+  const add = (name: string, description: string, file: string, detail: Detail) => {
+    const known = found.get(name);
+    if (known) known.detail.runs.push(...detail.runs);
+    else found.set(name, { type: 'hook', name, invocation: null, description, body: '', file, detail });
+    return found.get(name) as Component;
   };
   const addEvents = (events: unknown, file: string) => {
     if (!isObject(events)) throw files.error(file, 'hooks must be an object keyed by event');
@@ -147,8 +179,17 @@ const hooks: Reader = async (files, manifest, manifestFile) => {
       for (const group of groups) {
         if (!isObject(group)) throw files.error(file, `hooks for ${event} must contain objects`);
         const matcher = asText(group.matcher);
-        if (matcher && matcher !== '*') add(`${event} ${matcher}`, `Runs on ${event} for ${matcher}`, file);
-        else add(event, `Runs on ${event}`, file);
+        const specific = matcher !== '' && matcher !== '*';
+        const name = specific ? `${event} ${matcher}` : event;
+        const facts = [{ label: 'Event', value: event }, ...(specific ? [{ label: 'Matcher', value: matcher }] : [])];
+        const hook = add(
+          name, `Runs on ${event}${specific ? ` for ${matcher}` : ''}`, file,
+          detailOf(files, file, 'Hook', name, hookLines(event, group), null, facts),
+        );
+        // The same event and matcher can appear several times. One page shows them all.
+        const all = [...(groupsByName.get(name) ?? []), group];
+        groupsByName.set(name, all);
+        hook.detail.content = configContent(files.repoPath(hook.file), { hooks: { [event]: all } });
       }
     }
   };
@@ -159,7 +200,9 @@ const hooks: Reader = async (files, manifest, manifestFile) => {
     for (const value of asList(config.modules)) {
       const module = await files.declared(value, file, path.dirname(file));
       const name = path.relative(files.root, module).split(path.sep).join('/');
-      add(`Mod ${name}`, 'Runs a JavaScript module inside Claude Code', module);
+      const description = 'Runs a JavaScript module inside Claude Code';
+      add(`Mod ${name}`, description, module,
+        detailOf(files, module, 'Mod', name, [{ text: description }], textContent(files, module, await files.text(module))));
     }
   };
 
@@ -208,22 +251,25 @@ function hostOf(url: string) {
 }
 
 const mcpServers: Reader = async (files, manifest, manifestFile) => {
-  const server = (name: string, description: string, file: string): Component =>
-    ({ type: 'mcp-server', name, invocation: `plugin:${files.plugin}:${name}`, description, body: '', file });
+  const server = (name: string, description: string, file: string, lines: RunLine[], config?: Json): Component => ({
+    type: 'mcp-server', name, invocation: `plugin:${files.plugin}:${name}`, description, body: '', file,
+    detail: detailOf(files, file, 'MCP server', name, lines, config ? configContent(files.repoPath(file), { [name]: config }) : null),
+  });
 
   const declared = asList(manifest.mcpServers);
   const maps = await servers(files, manifestFile, '.mcp.json', declared.filter((value) => !isBundle(value)), 'mcpServers');
   const found = [...maps].map(([name, { config, file }]) => {
     const command = asText(config.command);
     const url = asText(config.url);
-    if (command) return server(name, `Runs a local server with ${path.basename(command)}`, file);
-    if (url) return server(name, `Connects to ${hostOf(url) || 'a remote server'}`, file);
+    if (command) return server(name, `Runs a local server with ${path.basename(command)}`, file, serverLines(config), config);
+    if (url) return server(name, `Connects to ${hostOf(url) || 'a remote server'}`, file, serverLines(config), config);
     throw files.error(file, `server "${name}" needs a command or url`);
   });
   for (const value of declared.filter(isBundle)) {
     const remote = value.startsWith('https://');
     const file = remote ? manifestFile : await files.declared(value, manifestFile);
-    found.push(server(baseName(value), remote ? `Downloads a packaged server from ${hostOf(value)}` : 'Runs a packaged server', file));
+    const description = remote ? `Downloads a packaged server from ${hostOf(value)}` : 'Runs a packaged server';
+    found.push(server(baseName(value), description, file, remote ? [{ text: 'Downloads', code: redactText(value) }] : [{ text: description }]));
   }
   return found;
 };
@@ -237,6 +283,7 @@ const lspServers: Reader = async (files, manifest, manifestFile) => {
     return {
       type: 'lsp-server', name, invocation: null,
       description: `Runs ${path.basename(command)}${extensions ? ` for ${extensions} files` : ''}`, body: '', file,
+      detail: detailOf(files, file, 'LSP server', name, serverLines(config), configContent(files.repoPath(file), { [name]: config })),
     };
   });
 };
@@ -244,11 +291,12 @@ const lspServers: Reader = async (files, manifest, manifestFile) => {
 const outputStyles: Reader = async (files, manifest, manifestFile) => {
   const found = await replaceable(files, manifestFile, manifest.outputStyles, 'output-styles', '.md', false);
   return Promise.all([...found.keys()].map(async (file): Promise<Component> => {
-    const { data, body } = await files.markdown(file);
+    const { data, body, text } = await files.markdown(file);
     const name = asText(data.name) || baseName(file);
     return {
       type: 'output-style', name, invocation: `${files.plugin}:${name}`,
       description: describe(files, file, data.description, 'output style'), body, file,
+      detail: detailOf(files, file, 'Output style', name, [], textContent(files, file, text, body)),
     };
   }));
 };
@@ -257,12 +305,14 @@ const workflows: Reader = async (files, manifest, manifestFile) => {
   const found = await replaceable(files, manifestFile, manifest.workflows, 'workflows', '.js', false);
   return Promise.all([...found.keys()].map(async (file): Promise<Component> => {
     // Read `meta` as text: plugin code must never run during the build.
-    const meta = /\bmeta\s*=\s*\{([\s\S]*?)\n?\}/.exec(await files.text(file))?.[1] ?? '';
+    const text = await files.text(file);
+    const meta = /\bmeta\s*=\s*\{([\s\S]*?)\n?\}/.exec(text)?.[1] ?? '';
     const field = (key: string) => new RegExp(`\\b${key}\\s*:\\s*(['"\`])(.*?)\\1`).exec(meta)?.[2] ?? '';
     const name = field('name') || baseName(file);
     return {
       type: 'workflow', name, invocation: `/${files.plugin}:${name}`,
       description: describe(files, file, field('description'), 'workflow'), body: '', file,
+      detail: detailOf(files, file, 'Workflow', name, [], textContent(files, file, text)),
     };
   }));
 };
@@ -278,6 +328,7 @@ const themes: Reader = async (files, manifest, manifestFile) => {
     return {
       type: 'theme', name: asText(theme.name) || baseName(file), invocation: null,
       description: `Color theme${base ? ` based on ${base}` : ''}`, body: '', file,
+      detail: detailOf(files, file, 'Theme', '', [], configContent(files.repoPath(file), theme)),
     };
   }));
 };
@@ -298,6 +349,7 @@ const monitors: Reader = async (files, manifest, manifestFile) => {
     return {
       type: 'monitor', name, invocation: null,
       description: describe(files, file, (entry as Json).description, `monitor "${name}"`), body: '', file,
+      detail: detailOf(files, file, 'Monitor', name, serverLines(entry as Json), configContent(files.repoPath(file), entry)),
     };
   });
 };

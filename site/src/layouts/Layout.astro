@@ -1,0 +1,42 @@
+---
+import ThemeSwitch from '../components/ThemeSwitch.tsx';
+import { REPO_URL, url } from '../site.ts';
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description: string;
+}
+
+const { title, description } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" href={url('favicon.svg')} type="image/svg+xml" />
+    <script is:inline src={url('theme.js')}></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href={url()}>
+        <svg aria-hidden="true" width="30" height="30" viewBox="0 0 30 30">
+          <rect class="brand-box" width="30" height="30" rx="7"></rect>
+          <path class="brand-mark" d="M15 9l6 6-6 6-6-6z"></path>
+        </svg>
+        Dev Digest AI Marketplace
+      </a>
+      <nav aria-label="Site">
+        <ThemeSwitch client:load />
+        <a class="ghost" href={REPO_URL}>GitHub</a>
+      </nav>
+    </header>
+    <main>
+      <slot />
+    </main>
+  </body>
+</html>

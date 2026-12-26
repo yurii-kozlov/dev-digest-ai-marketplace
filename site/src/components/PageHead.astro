@@ -1,0 +1,20 @@
+---
+import { TYPE_LABELS } from '../browse.ts';
+import type { Artifact } from '../indexer/index.ts';
+import { pageUrl, url } from '../site.ts';
+
+const { artifact } = Astro.props as { artifact: Artifact };
+---
+
+<div class="page-head">
+  <nav aria-label="Breadcrumb">
+    <ol>
+      <li><a href={url()}>Catalog</a></li>
+      {artifact.type !== 'plugin' && <li><a href={pageUrl(artifact.plugin)}>{artifact.plugin}</a></li>}
+      <li aria-current="page">{artifact.name}</li>
+    </ol>
+  </nav>
+  <span class="badge" data-type={artifact.type}>{TYPE_LABELS[artifact.type]}</span>
+  <h1>{artifact.name}</h1>
+  {artifact.description && <p>{artifact.description}</p>}
+</div>

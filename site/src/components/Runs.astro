@@ -1,0 +1,30 @@
+---
+import type { Run } from '../indexer/index.ts';
+import { sourceUrl } from '../site.ts';
+
+interface Props {
+  runs: Run[];
+  /** Repository path of the plugin, left out of the file names shown. */
+  root: string;
+}
+
+const { runs, root } = Astro.props;
+const nothing = !runs.some(({ item }) => /^(Hook|Mod|MCP server|LSP server|Monitor|Bundled scripts)$/.test(item));
+---
+
+<section class="panel" id="can-run">
+  <h2>What this plugin can run</h2>
+  <p>Generated from the plugin's files. It is not a security review. Read the source before you install.</p>
+  {nothing && <p><strong>No hooks, servers or scripts found</strong></p>}
+  {runs.length > 0 && (
+    <ul class="runs">
+      {runs.map(({ item, name, lines, files }) => (
+        <li>
+          <div><strong>{item}</strong>{name && <span class="run-name">{name}</span>}</div>
+          <div>{lines.map(({ text, code }) => <p>{text} {code && <code>{code}</code>}</p>)}</div>
+          <div>{files.map((file) => <p><a href={sourceUrl(file)}>{file.slice(root.length + 1)}</a></p>)}</div>
+        </li>
+      ))}
+    </ul>
+  )}
+</section>

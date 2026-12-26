@@ -16,6 +16,8 @@ export const asText = (value: unknown): string =>
 export const asList = (value: unknown): unknown[] =>
   value === undefined ? [] : Array.isArray(value) ? value : [value];
 
+const SCRIPT = /\.(sh|bash|zsh|fish|ps1|psm1|bat|cmd|[cm]?[jt]s|[jt]sx|py|rb|pl|php|lua|exe|jar|wasm|mcpb|dxt)$/i;
+
 const inside = (root: string, target: string) => target === root || target.startsWith(root + path.sep);
 
 /** Reads files of one plugin and refuses anything outside its directory, symlinks included. */
@@ -98,6 +100,14 @@ export class PluginFiles {
     return files;
   }
 
+  /** Files that can be run: by extension, by the executable bit, or because they are in `bin/`. */
+  async scripts(): Promise<string[]> {
+    const files = await this.list(this.root, '', true);
+    const checks = await Promise.all(files.map(async (file) =>
+      SCRIPT.test(file) || inside(this.at('bin'), file) || ((await stat(file)).mode & 0o111) !== 0));
+    return files.filter((_, index) => checks[index]);
+  }
+
   async directories(directory: string): Promise<string[]> {
     if ((await this.kind(directory)) !== 'directory') return [];
     const targets = (await readdir(directory)).sort().map((name) => path.join(directory, name));
@@ -125,19 +135,19 @@ export class PluginFiles {
     return value;
   }
 
-  async markdown(file: string): Promise<{ data: Json; body: string }> {
+  async markdown(file: string): Promise<{ data: Json; body: string; text: string }> {
     const text = await this.text(file);
     const match = /^---[ \t]*\r?\n([\s\S]*?)(?:^|\r?\n)---[ \t]*(?:\r?\n|$)/.exec(text);
-    if (!match) return { data: {}, body: text.trim() };
+    if (!match) return { data: {}, body: text.trim(), text };
 
     const body = text.slice(match[0].length).trim();
     try {
       const data: unknown = parse(match[1] ?? '');
-      if (isObject(data)) return { data, body };
+      if (isObject(data)) return { data, body, text };
       if (data !== null) this.warn(file, 'frontmatter is not a set of fields, so it was ignored');
     } catch (error) {
       this.warn(file, `frontmatter was ignored: ${(error as Error).message.split('\n')[0]}`);
     }
-    return { data: {}, body };
+    return { data: {}, body, text };
   }
 }
