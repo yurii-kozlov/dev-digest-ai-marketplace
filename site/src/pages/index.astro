@@ -1,0 +1,19 @@
+---
+import { loadCatalog, marketplace } from '../catalog.ts';
+import Catalog from '../components/Catalog.tsx';
+import Layout from '../layouts/Layout.astro';
+import { REPO } from '../site.ts';
+
+const { artifacts } = await loadCatalog();
+---
+
+<Layout title="Dev Digest AI Marketplace" description={marketplace.description}>
+  <p class="setup">
+    First time here? Add the marketplace in Claude Code: <code>/plugin marketplace add {REPO}</code>
+  </p>
+  <Catalog
+    client:load
+    artifacts={artifacts.map((artifact) => ({ ...artifact, body: '' }))}
+    marketplace={marketplace.name}
+  />
+</Layout>

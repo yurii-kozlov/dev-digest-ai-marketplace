@@ -1,0 +1,72 @@
+---
+import { loadCatalog, marketplace } from '../../../../catalog.ts';
+import CopyCommand from '../../../../components/CopyCommand.tsx';
+import FileView from '../../../../components/FileView.tsx';
+import PageHead from '../../../../components/PageHead.astro';
+import Layout from '../../../../layouts/Layout.astro';
+import { renderMarkdown } from '../../../../markdown.ts';
+import { pageUrl, sourceUrl } from '../../../../site.ts';
+
+export async function getStaticPaths() {
+  const { artifacts } = await loadCatalog();
+  return artifacts.filter(({ type }) => type !== 'plugin').map(({ id }) => {
+    const [plugin, type, name] = id.split('/');
+    return { params: { plugin, type, name } };
+  });
+}
+
+const { plugin, type, name } = Astro.params;
+const id = `${plugin}/${type}/${name}`;
+const { artifacts, details } = await loadCatalog();
+const artifact = artifacts.find((other) => other.id === id);
+const root = artifacts.find((other) => other.id === plugin)?.sourcePath;
+const detail = details.get(id);
+// Only possible in the dev server, after a plugin file was removed.
+if (!artifact?.sourcePath || !root || !detail) throw new Error(`Artifact not found: ${id}`);
+
+const { facts, content, runs } = detail;
+const isConfig = ['hook', 'mcp-server', 'lsp-server', 'monitor', 'theme'].includes(artifact.type) && !artifact.name.startsWith('Mod ');
+const shortPath = (file: string) => file.slice(root.length + 1);
+---
+
+<Layout title={`${artifact.name} · ${plugin} · Dev Digest AI Marketplace`} description={artifact.description}>
+  <PageHead artifact={artifact} />
+  <div class="page">
+    <div class="page-main">
+      <section class="panel">
+        <h2>Install the parent plugin</h2>
+        <CopyCommand
+          client:load
+          label={`Installs ${plugin} and everything in it`}
+          command={`/plugin install ${plugin}@${marketplace.name}`}
+        />
+      </section>
+      {runs.length > 0 && (
+        <section class="panel">
+          <h2>What it can run</h2>
+          <p>Generated from the plugin's files. It is not a security review. Read the source before you install.</p>
+          <div>{runs.flatMap(({ lines }) => lines).map(({ text, code }) => <p>{text} {code && <code>{code}</code>}</p>)}</div>
+        </section>
+      )}
+      {content && (
+        <section class="panel">
+          <h2>{isConfig ? 'Configuration' : shortPath(content.file)}</h2>
+          {content.markdown === null ? <pre tabindex="0">{content.raw}</pre> : (
+            <FileView client:load>
+              <div slot="rendered" class="markdown" set:html={renderMarkdown(content.markdown, content.file)} />
+              <pre slot="raw" tabindex="0">{content.raw}</pre>
+            </FileView>
+          )}
+        </section>
+      )}
+    </div>
+    <aside class="panel" aria-label="Details">
+      <dl>
+        {artifact.invocation && <><dt>Invocation</dt><dd><code>{artifact.invocation}</code></dd></>}
+        <dt>Plugin</dt><dd><a href={pageUrl(artifact.plugin)}>{artifact.plugin}</a> {artifact.version}</dd>
+        {facts.map(({ label, value }) => <><dt>{label}</dt><dd><code>{value}</code></dd></>)}
+        <dt>Source</dt><dd><a href={sourceUrl(artifact.sourcePath)}>{shortPath(artifact.sourcePath)}</a></dd>
+      </dl>
+    </aside>
+  </div>
+</Layout>

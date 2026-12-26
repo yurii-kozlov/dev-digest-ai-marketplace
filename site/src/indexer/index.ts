@@ -2,8 +2,10 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { type ComponentType, readComponents } from './components.ts';
+import { type Detail, manifestLines } from './details.ts';
 import { asText, IndexError, isObject, type Json, PluginFiles } from './files.ts';
 
+export type { Detail, Run } from './details.ts';
 export { IndexError };
 
 export interface Artifact {
@@ -25,8 +27,15 @@ export interface Artifact {
   externalUrl: string | null;
 }
 
+interface Indexed {
+  artifact: Artifact;
+  detail: Detail;
+}
+
 export interface Catalog {
   artifacts: Artifact[];
+  /** By artifact id. Kept apart so that no configuration ends up in the search index. */
+  details: Map<string, Detail>;
   warnings: string[];
 }
 
@@ -54,7 +63,12 @@ function externalUrl(source: Json) {
   return [url, 'tree', sha, asText(source.path).replace(/^\.?\/|\/$/g, '')].filter(Boolean).join('/');
 }
 
-async function indexPlugin(repo: string, entry: Json, name: string, warnings: string[]): Promise<Artifact[]> {
+const authorOf = (value: unknown) => asText(isObject(value) ? value.name : value);
+
+const facts = (values: Record<string, string>) =>
+  Object.entries(values).filter(([, value]) => value).map(([label, value]) => ({ label, value }));
+
+async function indexPlugin(repo: string, entry: Json, name: string, warnings: string[]): Promise<Indexed[]> {
   const misplaced = COMPONENT_FIELDS.filter((field) => entry[field] !== undefined);
   if (misplaced.length) throw new IndexError(`${name}: ${CATALOG}: move ${misplaced.join(', ')} to plugin.json`);
 
@@ -63,7 +77,15 @@ async function indexPlugin(repo: string, entry: Json, name: string, warnings: st
     version: asText(entry.version), keywords: strings(entry.keywords), category: asText(entry.category),
     tags: strings(entry.tags), body: '', sourcePath: null, externalUrl: null,
   };
-  if (isObject(entry.source)) return [{ ...plugin, externalUrl: externalUrl(entry.source) }];
+  if (isObject(entry.source)) {
+    return [{
+      artifact: { ...plugin, externalUrl: externalUrl(entry.source) },
+      detail: {
+        facts: facts({ Author: authorOf(entry.author), License: asText(entry.license), 'Pinned to': asText(entry.source.sha) }),
+        runs: [], content: null,
+      },
+    }];
+  }
   if (typeof entry.source !== 'string' || !entry.source.startsWith('./')) {
     throw new IndexError(`${name}: ${CATALOG}: source must be an object or start with "./"`);
   }
@@ -76,13 +98,37 @@ async function indexPlugin(repo: string, entry: Json, name: string, warnings: st
   plugin.keywords = strings(manifest.keywords);
   plugin.sourcePath = files.repoPath(files.root);
   if (!plugin.description) files.warn(manifestFile, 'plugin has no description');
-  if (await files.kind(files.at('README.md'))) plugin.body = (await files.markdown(files.at('README.md'))).body;
+  const detail: Detail = {
+    facts: facts({
+      Author: authorOf(manifest.author) || authorOf(entry.author), License: asText(manifest.license) || asText(entry.license),
+    }),
+    runs: [], content: null,
+  };
+  const readme = files.at('README.md');
+  if (await files.kind(readme)) {
+    const { body, text } = await files.markdown(readme);
+    plugin.body = body;
+    detail.content = { file: files.repoPath(readme), markdown: body, raw: text };
+  }
 
   const components = await readComponents(files, manifest, manifestFile);
-  return [plugin, ...components.map(({ file, ...component }): Artifact => ({
-    ...plugin, ...component,
-    id: `${name}/${component.type}/${slug(component.name)}`,
-    sourcePath: files.repoPath(file),
+  const scripts = (await files.scripts()).map((file) => files.repoPath(file));
+  const declared = manifestLines(manifest);
+  detail.runs = components.flatMap((component) => component.detail.runs);
+  if (scripts.length) {
+    const text = `${scripts.length} ${scripts.length === 1 ? 'file' : 'files'}`;
+    detail.runs.push({ item: 'Bundled scripts', name: '', lines: [{ text }], files: scripts });
+  }
+  if (declared.length) {
+    detail.runs.push({ item: 'Network and dependencies', name: '', lines: declared, files: [files.repoPath(manifestFile)] });
+  }
+  return [{ artifact: plugin, detail }, ...components.map(({ file, detail: own, ...component }): Indexed => ({
+    artifact: {
+      ...plugin, ...component,
+      id: `${name}/${component.type}/${slug(component.name)}`,
+      sourcePath: files.repoPath(file),
+    },
+    detail: own,
   }))];
 }
 
@@ -106,13 +152,14 @@ export async function buildCatalog(repo: string): Promise<Catalog> {
   const errors: string[] = [];
   const artifacts: Artifact[] = [];
   const byId = new Map<string, Artifact>();
+  const details = new Map<string, Detail>();
   for (const result of results) {
     if (result.status === 'rejected') {
       if (!(result.reason instanceof IndexError)) throw result.reason;
       errors.push(result.reason.message);
       continue;
     }
-    for (const artifact of result.value) {
+    for (const { artifact, detail } of result.value) {
       const other = byId.get(artifact.id);
       if (other) {
         errors.push(`${artifact.plugin}: duplicate id "${artifact.id}" in ${other.sourcePath} and ${artifact.sourcePath}`);
@@ -120,8 +167,9 @@ export async function buildCatalog(repo: string): Promise<Catalog> {
       }
       byId.set(artifact.id, artifact);
       artifacts.push(artifact);
+      details.set(artifact.id, detail);
     }
   }
   if (errors.length) throw new IndexError(errors.join('\n'));
-  return { artifacts, warnings: warnings.sort() };
+  return { artifacts, details, warnings: warnings.sort() };
 }
