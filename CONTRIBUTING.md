@@ -1,0 +1,38 @@
+# Contributing
+
+## Add a plugin
+
+1. Copy `plugins/example` to `plugins/<plugin-name>`. Use kebab-case, and don't start the name with `claude-`, `anthropic-` or `cc-plugin-`.
+2. Edit `.claude-plugin/plugin.json`. Its `name` must equal the directory name.
+3. Add an entry to `.claude-plugin/marketplace.json` with `"source": "./plugins/<plugin-name>"`.
+4. Describe every skill, agent and command in the plugin's `README.md`, and link the plugin from the root `README.md`.
+
+## Rules
+
+- **Bump `version` in `plugin.json` on every plugin change.** Installed users don't receive a change until the version goes up. For a change that users don't need, such as a typo, a maintainer can add the `no-version-bump` label to the PR. See [Releases](docs/releases.md) for which number to raise and the scripts for releases and rollbacks.
+- Set `version` only in `plugin.json`, never in `marketplace.json`.
+- Don't reuse or silently drop a plugin name. When you rename or remove a plugin, add it to `renames` in `marketplace.json`: `"old": "new"`, or `"old": null` if it's gone.
+- Keep only `plugin.json` in a plugin's `.claude-plugin/`. Components such as `skills/`, `agents/` and `hooks/` go in the plugin root.
+- Plugins are copied when installed, so don't reference files outside the plugin directory. Use `${CLAUDE_PLUGIN_ROOT}` for bundled files in hooks and MCP configs, and `${CLAUDE_PLUGIN_DATA}` for data that must survive updates.
+- Put executables in `scripts/`, not in a top-level `bin/`, which claude.ai and Cowork reject.
+- Never commit secrets, and don't use Git LFS for plugin files.
+
+## Check your change
+
+```bash
+python3 scripts/check_marketplace.py
+claude plugin validate . --strict
+```
+
+Once your work is committed, check the version bump against `main` too:
+
+```bash
+python3 scripts/check_marketplace.py --base origin/main
+```
+
+To try a plugin from your working copy:
+
+```bash
+claude plugin marketplace add ./
+claude plugin install <plugin-name>@dev-digest-ai
+```

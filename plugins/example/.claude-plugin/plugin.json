@@ -1,0 +1,12 @@
+{
+  "name": "example",
+  "version": "0.1.0",
+  "description": "Starter plugin with one greeting skill, used as a template for new plugins",
+  "author": {
+    "name": "Yurii Kozlov",
+    "url": "https://github.com/yurii-kozlov"
+  },
+  "repository": "https://github.com/yurii-kozlov/dev-digest-ai-marketplace",
+  "license": "MIT",
+  "keywords": ["example", "template"]
+}
