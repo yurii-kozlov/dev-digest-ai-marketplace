@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Browse the catalog, light theme</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.th-dark{color-scheme:dark;--bg:#0b0d12;--card:#12151c;--raise:#1b202b;--line:#262d3a;--ctl:#626d83;--ink:#e9ecf2;--mut:#9ba5b6;--acc:#6ea3ff;--on:#0b0d12;--sel:#1a2740;--mark:#2c4a80;--plugin:#6ea3ff;--skill:#5fd08a;--command:#f0a35e;--agent:#b497ff;--hook:#dcc94f;--mcp:#f5788c;--lsp:#56c8d8;--style:#dd9fe4;--monitor:#a5b0c2}
+.th-light{color-scheme:light;--bg:#f6f7f9;--card:#fff;--raise:#edf0f5;--line:#dbe0e8;--ctl:#7b8596;--ink:#161a22;--mut:#556071;--acc:#1f5fcc;--on:#fff;--sel:#dfe9fb;--mark:#c5d9ff;--plugin:#1f5fcc;--skill:#17703d;--command:#9c4c0b;--agent:#6a41c9;--hook:#6d5e00;--mcp:#b52843;--lsp:#0f6878;--style:#8a3895;--monitor:#4f5a6c}
+.pg{container-type:inline-size}
+.pg a{color:var(--acc)}.pg a:hover{text-decoration-thickness:2px}
+.pg button,.pg select{font:inherit;cursor:pointer}
+.pg .row{background:transparent}
+.pg .row:hover,.pg .ghost:hover{background:var(--raise)}
+.pg .card:hover{border-color:var(--ctl)}
+.pg :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.pg .q::placeholder{color:var(--mut);opacity:1}
+.md p,.md ul,.md ol{margin:0;max-width:70ch}.md li{margin-top:6px}
+.md code,.t code{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:14px;overflow-wrap:anywhere}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{text-align:left;vertical-align:top;padding:14px 20px 14px 0;border-bottom:1px solid var(--line)}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:0}
+.pg .fbtn{display:none}
+@container (max-width:760px){.pg .fbtn{display:flex!important}.pg .side{flex-basis:100%!important}.pg .side.shut{display:none!important}.pg .srch{order:3;flex-basis:100%!important}.pg .gh{display:none!important}.pg .row{min-height:44px!important}.pg .facts{order:-1}.pg .h1{font-size:30px!important}.pg .pad{padding-left:16px!important;padding-right:16px!important}.pg .t{min-width:0!important}.t,.t tbody,.t tr,.t th,.t td{display:block;width:auto!important}.t thead{display:none}.pg .t th,.pg .t td{padding:0 0 8px;border:0}.pg .t tbody tr+tr th{padding-top:16px;border-top:1px solid var(--line)}}
+</style>
+</helmet>
+<div style="min-height: 100vh; font-family: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif">
+<dc-import name="Main" theme="light" hint-size="100%,1400px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1400}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

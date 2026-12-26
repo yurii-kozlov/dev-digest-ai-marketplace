@@ -1,0 +1,166 @@
+{
+  "artboards": [
+    {
+      "file": "Main.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 1400,
+      "title": "Catalog",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "Results.dc.html",
+      "x": 1360,
+      "y": 0,
+      "w": 1280,
+      "h": 1400,
+      "title": "Search: Ukrainian query",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "Nothing.dc.html",
+      "x": 2720,
+      "y": 0,
+      "w": 1280,
+      "h": 1400,
+      "title": "Search: nothing found",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "MainLight.dc.html",
+      "x": 4080,
+      "y": 0,
+      "w": 1280,
+      "h": 1400,
+      "title": "Catalog: light theme",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "SearchPhone.dc.html",
+      "x": 5440,
+      "y": 0,
+      "w": 360,
+      "h": 2230,
+      "title": "Search: 360 px",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "Plugin.dc.html",
+      "x": 0,
+      "y": 2650,
+      "w": 1280,
+      "h": 2310,
+      "title": "Plugin page",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "Skill.dc.html",
+      "x": 1360,
+      "y": 2650,
+      "w": 1280,
+      "h": 1000,
+      "title": "Artifact page: skill",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "Hook.dc.html",
+      "x": 2720,
+      "y": 2650,
+      "w": 1280,
+      "h": 1060,
+      "title": "Artifact page: hook",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "PluginLight.dc.html",
+      "x": 4080,
+      "y": 2650,
+      "w": 1280,
+      "h": 2310,
+      "title": "Plugin page: light theme",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "PluginPhone.dc.html",
+      "x": 5440,
+      "y": 2650,
+      "w": 360,
+      "h": 3780,
+      "title": "Plugin page: 360 px",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "External.dc.html",
+      "x": 0,
+      "y": 5380,
+      "w": 1280,
+      "h": 820,
+      "title": "Plugin page: hosted in another repository",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "NotFound.dc.html",
+      "x": 1360,
+      "y": 5380,
+      "w": 1280,
+      "h": 440,
+      "title": "404",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "Removed.dc.html",
+      "x": 2720,
+      "y": 5380,
+      "w": 1280,
+      "h": 440,
+      "title": "Removed plugin",
+      "expand": "fill",
+      "is_interactive": true
+    }
+  ],
+  "annotations": [
+    {
+      "id": "t1",
+      "x": 0,
+      "y": -260,
+      "w": 240,
+      "maxW": 2000,
+      "text": "Search",
+      "kind": "title1"
+    },
+    {
+      "id": "t2",
+      "x": 0,
+      "y": 2390,
+      "w": 240,
+      "maxW": 2000,
+      "text": "Plugin and artifact pages",
+      "kind": "title1"
+    },
+    {
+      "id": "t3",
+      "x": 0,
+      "y": 5120,
+      "w": 240,
+      "maxW": 2000,
+      "text": "Edge cases",
+      "kind": "title1"
+    }
+  ],
+  "launch": {
+    "view": "canvas"
+  }
+}
