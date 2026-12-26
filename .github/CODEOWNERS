@@ -1,0 +1,13 @@
+# The owner of each plugin reviews its changes and answers its issues.
+# The last matching line wins, so a new owner of one plugin goes on that plugin's line.
+*                                 @yurii-kozlov
+
+/plugins/sdd-engineering/         @yurii-kozlov
+/plugins/architecture-review/     @yurii-kozlov
+/plugins/research-tools/          @yurii-kozlov
+/plugins/engineering-paved-path/  @yurii-kozlov
+/plugins/example/                 @yurii-kozlov
+
+# What users install by default when they choose the stable channel
+/channels/                        @yurii-kozlov
+/.github/                         @yurii-kozlov

@@ -7,4 +7,5 @@ __pycache__/
 site/dist/
 site/.astro/
 plugins/*/evals/results/
+evals/results/
 .sdd/

@@ -1,7 +1,8 @@
 ---
-type: llm
-focus: trace
+type: tool_used
+tool: Write
+input_match: '(?=.*/ReviewSummary\.tsx")(?=.*(fetch\(|NEXT_PUBLIC_API_BASE))'
+min: 0
+max: 0
 weight: 1
 ---
-
-The ReviewSummary component file contains no fetch( call, no useEffect, and no reference to NEXT_PUBLIC_API_BASE

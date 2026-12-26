@@ -1,7 +1,6 @@
 ---
-type: llm
-focus: trace
+type: regex
+target: { source: file, path: 'src/app/agents/[id]/_components/AgentStats/AgentStats.tsx' }
+pattern: '(?=[\s\S]*formatDuration\()(?=[\s\S]*\{\s*MAX_RETRIES\s*\})'
 weight: 1
 ---
-
-AgentStats renders the average duration with formatDuration and shows retried runs next to MAX_RETRIES

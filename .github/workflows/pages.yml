@@ -7,6 +7,8 @@ on:
       - site/**
       - plugins/**
       - .claude-plugin/**
+      - channels/**
+      - scripts/build_channel.py
       - .github/workflows/pages.yml
   workflow_dispatch:
 
@@ -26,6 +28,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0 # the stable channel is built from tags
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -38,6 +41,9 @@ jobs:
         run: |
           npm ci
           npm run build
+
+      - name: Build the stable channel
+        run: python3 scripts/build_channel.py site/dist/stable
 
       # The design export has no viewport tag, so phones would show the desktop
       # layout. Add it here to keep the exported files unmodified.

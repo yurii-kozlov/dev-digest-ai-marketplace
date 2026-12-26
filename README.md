@@ -17,9 +17,11 @@ A [Claude Code](https://code.claude.com/docs/en/plugins) plugin marketplace with
 Add the marketplace once, then install a plugin from it:
 
 ```bash
-claude plugin marketplace add yurii-kozlov/dev-digest-ai-marketplace
+claude plugin marketplace add https://github.com/yurii-kozlov/dev-digest-ai-marketplace.git
 claude plugin install sdd-engineering@dev-digest-ai
 ```
+
+This gives you the latest version. To get only versions that passed the smoke eval, use the [stable channel](#latest-or-stable).
 
 Inside Claude Code, the same commands start with `/plugin` instead of `claude plugin`. If a session is already open, run `/reload-plugins` or start a new one.
 
@@ -68,22 +70,72 @@ By default, a plugin is installed for you in all your projects. To save it in th
 claude plugin install architecture-review@dev-digest-ai --scope project
 ```
 
-### Updating and removing
+### Latest or stable
 
-Auto-update is off by default for third-party marketplaces. To turn it on, run `/plugin` in Claude Code, open **Marketplaces**, select `dev-digest-ai` and enable auto-update. To update by hand:
+| Channel | Marketplace name | What you get |
+| :- | :- | :- |
+| Latest | `dev-digest-ai` | Every release, as soon as it is merged |
+| Stable | `dev-digest-ai-stable` | The versions in [`channels/stable.json`](channels/stable.json), which passed the smoke eval. Dependencies are held at the listed versions too |
+
+To install from the stable channel:
+
+```bash
+claude plugin marketplace add https://yurii-kozlov.github.io/dev-digest-ai-marketplace/stable/marketplace.json
+claude plugin install sdd-engineering@dev-digest-ai-stable
+```
+
+Use one channel at a time: both have the same plugins under the same names.
+
+### Updating
+
+An update has two steps. The first downloads the new catalog and changes no plugin. The second updates the plugin:
 
 ```bash
 claude plugin marketplace update dev-digest-ai
 claude plugin update sdd-engineering@dev-digest-ai
 ```
 
-To remove a plugin, together with dependencies that nothing else needs:
+Then run `/reload-plugins` or start a new session. `claude plugin list` shows the version you have. If you installed with `--scope project` or `--scope local`, run the commands in that project and add the same `--scope` to `update`.
+
+Auto-update is off by default for third-party marketplaces. To turn it on, run `/plugin` in Claude Code, open **Marketplaces**, select `dev-digest-ai` and enable auto-update.
+
+### Going back to a verified version
+
+If a new release causes problems, switch to the stable channel:
+
+```bash
+claude plugin uninstall sdd-engineering@dev-digest-ai --prune
+claude plugin marketplace add https://yurii-kozlov.github.io/dev-digest-ai-marketplace/stable/marketplace.json
+claude plugin install sdd-engineering@dev-digest-ai-stable
+claude plugin list
+```
+
+`--prune` also removes the dependencies that nothing else needs, so that they come from the stable channel too. Your specs, plans and `.sdd/` runs stay in your project. To return to the latest version, do the same with the two names swapped.
+
+### Removing
 
 ```bash
 claude plugin uninstall sdd-engineering@dev-digest-ai --prune
 ```
 
 [Releases](docs/releases.md) lists what changed in each version.
+
+### SSH or HTTPS
+
+The commands above use HTTPS and need no GitHub account or SSH key.
+
+If you added the marketplace as `yurii-kozlov/dev-digest-ai-marketplace`, Claude Code looks up the versions of dependencies over SSH. Without an SSH key for GitHub, the install still works, but it warns that `Looking up the released versions … failed` and uses the copy from the catalog. To fix it, do one of these:
+
+- Remove the marketplace and add it again with the `https://` address. This also uninstalls its plugins, so install them again:
+
+  ```bash
+  claude plugin marketplace remove dev-digest-ai
+  claude plugin marketplace add https://github.com/yurii-kozlov/dev-digest-ai-marketplace.git
+  claude plugin install sdd-engineering@dev-digest-ai
+  ```
+
+- Set `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` in your shell profile.
+- [Add an SSH key to GitHub](https://docs.github.com/en/authentication/connecting-to-github-with-ssh) and check it with `ssh -T git@github.com`.
 
 ## Principles
 
@@ -93,7 +145,7 @@ claude plugin uninstall sdd-engineering@dev-digest-ai --prune
 - **Claims need evidence.** Researchers and reviewers point to a line, a source or a check result, and say what they could not confirm.
 - **Small parts, no copies.** Each skill lives in one plugin. Other plugins depend on it instead of copying it.
 - **Nothing hidden.** The catalog shows the hooks, servers, scripts and tool permissions that a plugin declares.
-- **Predictable updates.** Each plugin has its own [semantic version](docs/releases.md). Users get a change only when that version goes up, and a rollback is a new release.
+- **Predictable updates.** Each plugin has its own [semantic version](docs/releases.md). Users get a change only when that version goes up, and the [stable channel](#latest-or-stable) holds verified versions.
 
 ## Repository layout
 
@@ -104,9 +156,12 @@ plugins/<name>/                   One directory per plugin
 ├── README.md                     What it does and how to use it
 ├── skills/  agents/  hooks/      Components, only those the plugin has
 └── scripts/  evals/              Bundled scripts and eval cases, if any
-docs/releases.md                  Versioning, releases, rollbacks and release history
+channels/stable.json              Versions in the stable channel
+evals/                            Eval cases that need several plugins together
+docs/releases.md                  Versioning, releases, channels, rollbacks and history
+docs/cost-baseline.md             What the plugins cost, eval results and the cost experiment
 docs/specs/                       Specifications of the site and the SDD plugins
-scripts/                          Marketplace checks, releases and a smoke test
+scripts/                          Marketplace checks, releases, the stable channel and smoke tests
 tests/                            Tests of the scripts and hooks
 site/                             The catalog site, built with Astro and React
 .github/workflows/                Checks, version tags and site deployment
@@ -140,6 +195,8 @@ python3 scripts/release.py bump <plugin-name> patch -m "What changed"
 ## Security
 
 Plugins can run code with your user privileges. Review a plugin's hooks, MCP servers and scripts before you install it. The "What this plugin can run" section on its catalog page is a good start, but it is generated from the plugin's files and is not a security review.
+
+[SECURITY.md](SECURITY.md) says what each plugin can do on your machine and how to report a vulnerability.
 
 ## License
 
