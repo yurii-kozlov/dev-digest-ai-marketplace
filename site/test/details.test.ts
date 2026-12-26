@@ -45,9 +45,9 @@ test('lists hooks, servers, scripts and tools, and never shows secret values', a
   assert.doesNotMatch(shown + JSON.stringify(artifacts), /sekret/);
   for (const name of ['LINT_TOKEN', 'Auth', 'DB_PASS', 'Authorization']) assert.match(shown, new RegExp(name));
 
-  assert.deepEqual(runs.map(({ item, name }) => [item, name]), [
-    ['Skill', 'a'], ['Agent', 'b'], ['Hook', 'PostToolUse Write'], ['Hook', 'PostToolUse Write'],
-    ['MCP server', 'db'], ['MCP server', 'web'], ['Bundled scripts', ''], ['Network and dependencies', ''],
+  assert.deepEqual(runs.map(({ kind, name }) => [kind, name]), [
+    ['skill', 'a'], ['agent', 'b'], ['hook', 'PostToolUse Write'], ['hook', 'PostToolUse Write'],
+    ['mcp-server', 'db'], ['mcp-server', 'web'], ['scripts', ''], ['manifest', ''],
   ]);
   assert.deepEqual(runs[0]?.lines, [
     { text: 'Pre-approved tools:', code: 'Read, Bash(git diff:*)' }, { text: 'Runs when it loads:', code: 'git diff --stat' },

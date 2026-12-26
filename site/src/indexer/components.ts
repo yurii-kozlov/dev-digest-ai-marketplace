@@ -1,8 +1,10 @@
 import path from 'node:path';
 import {
-  agentLines, configContent, type Content, type Detail, hookLines, markdownFacts, redactText, type RunLine, serverLines, skillLines,
+  agentLines, configContent, type Content, type Detail, hookLines, markdownFacts, redactText, type RunKind, type RunLine,
+  serverLines, skillLines,
 } from './details.ts';
 import { asList, asText, isObject, type Json, type PluginFiles } from './files.ts';
+import { t } from '../strings.ts';
 
 export type ComponentType =
   | 'skill'
@@ -46,9 +48,9 @@ function describe(files: PluginFiles, file: string, value: unknown, what: string
 
 /** Details of a component defined by one file. `lines` is what it can run. */
 function detailOf(
-  files: PluginFiles, file: string, item: string, name: string, lines: RunLine[], content: Content | null, facts: Detail['facts'] = [],
+  files: PluginFiles, file: string, kind: RunKind, name: string, lines: RunLine[], content: Content | null, facts: Detail['facts'] = [],
 ): Detail {
-  return { facts, runs: lines.length ? [{ item, name, lines, files: [files.repoPath(file)] }] : [], content };
+  return { facts, runs: lines.length ? [{ kind, name, lines, files: [files.repoPath(file)] }] : [], content };
 }
 
 const textContent = (files: PluginFiles, file: string, raw: string, markdown: string | null = null): Content =>
@@ -103,7 +105,7 @@ const skills: Reader = async (files, manifest, manifestFile) => {
     return {
       type: 'skill', name, invocation: `/${files.plugin}:${name}`,
       description: describe(files, file, data.description, 'skill'), body, file,
-      detail: detailOf(files, file, 'Skill', name, skillLines(data, body), textContent(files, file, text, body), markdownFacts(data)),
+      detail: detailOf(files, file, 'skill', name, skillLines(data, body), textContent(files, file, text, body), markdownFacts(data)),
     };
   }));
 };
@@ -111,7 +113,7 @@ const skills: Reader = async (files, manifest, manifestFile) => {
 const commands: Reader = async (files, manifest, manifestFile) => {
   const command = (name: string, description: string, data: Json, body: string, text: string, file: string): Component => ({
     type: 'command', name, invocation: `/${files.plugin}:${name}`, description, body, file,
-    detail: detailOf(files, file, 'Command', name, skillLines(data, body), textContent(files, file, text, body), markdownFacts(data)),
+    detail: detailOf(files, file, 'command', name, skillLines(data, body), textContent(files, file, text, body), markdownFacts(data)),
   });
   /** Settings in the manifest entry win over the file's frontmatter. */
   const settings = (entry: Json, data: Json = {}): Json => ({
@@ -158,7 +160,7 @@ const agents: Reader = async (files, manifest, manifestFile) => {
     return {
       type: 'agent', name, invocation: `${files.plugin}:${name}`,
       description: describe(files, file, data.description, 'agent'), body, file,
-      detail: detailOf(files, file, 'Agent', name, agentLines(data), textContent(files, file, text, body), markdownFacts(data)),
+      detail: detailOf(files, file, 'agent', name, agentLines(data), textContent(files, file, text, body), markdownFacts(data)),
     };
   }));
 };
@@ -181,10 +183,10 @@ const hooks: Reader = async (files, manifest, manifestFile) => {
         const matcher = asText(group.matcher);
         const specific = matcher !== '' && matcher !== '*';
         const name = specific ? `${event} ${matcher}` : event;
-        const facts = [{ label: 'Event', value: event }, ...(specific ? [{ label: 'Matcher', value: matcher }] : [])];
+        const facts = [{ label: t.facts.event, value: event }, ...(specific ? [{ label: t.facts.matcher, value: matcher }] : [])];
         const hook = add(
-          name, `Runs on ${event}${specific ? ` for ${matcher}` : ''}`, file,
-          detailOf(files, file, 'Hook', name, hookLines(event, group), null, facts),
+          name, t.descriptions.hook(event, specific ? matcher : ''), file,
+          detailOf(files, file, 'hook', name, hookLines(event, group), null, facts),
         );
         // The same event and matcher can appear several times. One page shows them all.
         const all = [...(groupsByName.get(name) ?? []), group];
@@ -200,9 +202,9 @@ const hooks: Reader = async (files, manifest, manifestFile) => {
     for (const value of asList(config.modules)) {
       const module = await files.declared(value, file, path.dirname(file));
       const name = path.relative(files.root, module).split(path.sep).join('/');
-      const description = 'Runs a JavaScript module inside Claude Code';
+      const description = t.descriptions.mod;
       add(`Mod ${name}`, description, module,
-        detailOf(files, module, 'Mod', name, [{ text: description }], textContent(files, module, await files.text(module))));
+        detailOf(files, module, 'mod', name, [{ text: description }], textContent(files, module, await files.text(module))));
     }
   };
 
@@ -253,7 +255,7 @@ function hostOf(url: string) {
 const mcpServers: Reader = async (files, manifest, manifestFile) => {
   const server = (name: string, description: string, file: string, lines: RunLine[], config?: Json): Component => ({
     type: 'mcp-server', name, invocation: `plugin:${files.plugin}:${name}`, description, body: '', file,
-    detail: detailOf(files, file, 'MCP server', name, lines, config ? configContent(files.repoPath(file), { [name]: config }) : null),
+    detail: detailOf(files, file, 'mcp-server', name, lines, config ? configContent(files.repoPath(file), { [name]: config }) : null),
   });
 
   const declared = asList(manifest.mcpServers);
@@ -261,15 +263,15 @@ const mcpServers: Reader = async (files, manifest, manifestFile) => {
   const found = [...maps].map(([name, { config, file }]) => {
     const command = asText(config.command);
     const url = asText(config.url);
-    if (command) return server(name, `Runs a local server with ${path.basename(command)}`, file, serverLines(config), config);
-    if (url) return server(name, `Connects to ${hostOf(url) || 'a remote server'}`, file, serverLines(config), config);
+    if (command) return server(name, t.descriptions.localServer(path.basename(command)), file, serverLines(config), config);
+    if (url) return server(name, t.descriptions.remoteServer(hostOf(url)), file, serverLines(config), config);
     throw files.error(file, `server "${name}" needs a command or url`);
   });
   for (const value of declared.filter(isBundle)) {
     const remote = value.startsWith('https://');
     const file = remote ? manifestFile : await files.declared(value, manifestFile);
-    const description = remote ? `Downloads a packaged server from ${hostOf(value)}` : 'Runs a packaged server';
-    found.push(server(baseName(value), description, file, remote ? [{ text: 'Downloads', code: redactText(value) }] : [{ text: description }]));
+    const description = remote ? t.descriptions.downloadedServer(hostOf(value)) : t.descriptions.packagedServer;
+    found.push(server(baseName(value), description, file, remote ? [{ text: t.runs.downloads, code: redactText(value) }] : [{ text: description }]));
   }
   return found;
 };
@@ -282,8 +284,8 @@ const lspServers: Reader = async (files, manifest, manifestFile) => {
     const extensions = isObject(config.extensionToLanguage) ? Object.keys(config.extensionToLanguage).join(', ') : '';
     return {
       type: 'lsp-server', name, invocation: null,
-      description: `Runs ${path.basename(command)}${extensions ? ` for ${extensions} files` : ''}`, body: '', file,
-      detail: detailOf(files, file, 'LSP server', name, serverLines(config), configContent(files.repoPath(file), { [name]: config })),
+      description: t.descriptions.lspServer(path.basename(command), extensions), body: '', file,
+      detail: detailOf(files, file, 'lsp-server', name, serverLines(config), configContent(files.repoPath(file), { [name]: config })),
     };
   });
 };
@@ -296,7 +298,7 @@ const outputStyles: Reader = async (files, manifest, manifestFile) => {
     return {
       type: 'output-style', name, invocation: `${files.plugin}:${name}`,
       description: describe(files, file, data.description, 'output style'), body, file,
-      detail: detailOf(files, file, 'Output style', name, [], textContent(files, file, text, body)),
+      detail: detailOf(files, file, 'output-style', name, [], textContent(files, file, text, body)),
     };
   }));
 };
@@ -312,7 +314,7 @@ const workflows: Reader = async (files, manifest, manifestFile) => {
     return {
       type: 'workflow', name, invocation: `/${files.plugin}:${name}`,
       description: describe(files, file, field('description'), 'workflow'), body: '', file,
-      detail: detailOf(files, file, 'Workflow', name, [], textContent(files, file, text)),
+      detail: detailOf(files, file, 'workflow', name, [], textContent(files, file, text)),
     };
   }));
 };
@@ -327,8 +329,8 @@ const themes: Reader = async (files, manifest, manifestFile) => {
     const base = asText(theme.base);
     return {
       type: 'theme', name: asText(theme.name) || baseName(file), invocation: null,
-      description: `Color theme${base ? ` based on ${base}` : ''}`, body: '', file,
-      detail: detailOf(files, file, 'Theme', '', [], configContent(files.repoPath(file), theme)),
+      description: t.descriptions.theme(base), body: '', file,
+      detail: detailOf(files, file, 'theme', '', [], configContent(files.repoPath(file), theme)),
     };
   }));
 };
@@ -349,7 +351,7 @@ const monitors: Reader = async (files, manifest, manifestFile) => {
     return {
       type: 'monitor', name, invocation: null,
       description: describe(files, file, (entry as Json).description, `monitor "${name}"`), body: '', file,
-      detail: detailOf(files, file, 'Monitor', name, serverLines(entry as Json), configContent(files.repoPath(file), entry)),
+      detail: detailOf(files, file, 'monitor', name, serverLines(entry as Json), configContent(files.repoPath(file), entry)),
     };
   });
 };

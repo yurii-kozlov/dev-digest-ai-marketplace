@@ -1,3 +1,5 @@
+import { t } from '../strings.ts';
+
 export default function ThemeSwitch() {
   const flip = () => {
     const root = document.documentElement;
@@ -11,7 +13,7 @@ export default function ThemeSwitch() {
     }
   };
   return (
-    <button type="button" className="ghost icon" aria-label="Switch theme" title="Switch theme" onClick={flip}>
+    <button type="button" className="ghost icon" aria-label={t.header.switchTheme} title={t.header.switchTheme} onClick={flip}>
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20">
         <circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" strokeWidth="1.6" />
         <path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor" />

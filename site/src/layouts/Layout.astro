@@ -1,6 +1,7 @@
 ---
 import ThemeSwitch from '../components/ThemeSwitch.tsx';
 import { REPO_URL, url } from '../site.ts';
+import { t } from '../strings.ts';
 import '../styles/global.css';
 
 interface Props {
@@ -28,11 +29,11 @@ const { title, description } = Astro.props;
           <rect class="brand-box" width="30" height="30" rx="7"></rect>
           <path class="brand-mark" d="M15 9l6 6-6 6-6-6z"></path>
         </svg>
-        Dev Digest AI Marketplace
+        {t.siteName}
       </a>
-      <nav aria-label="Site">
+      <nav aria-label={t.header.nav}>
         <ThemeSwitch client:load />
-        <a class="ghost" href={REPO_URL}>GitHub</a>
+        <a class="ghost" href={REPO_URL}>{t.header.github}</a>
       </nav>
     </header>
     <main>

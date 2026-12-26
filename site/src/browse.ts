@@ -1,5 +1,6 @@
 import type { Artifact } from './indexer/index.ts';
 import type { SearchResult } from './search.ts';
+import { t } from './strings.ts';
 
 export type ArtifactType = Artifact['type'];
 
@@ -10,12 +11,6 @@ export interface Query {
 }
 
 export const EMPTY_QUERY: Query = { q: '', types: [], categories: [] };
-
-/** Display names, in the order the type filter lists them. */
-export const TYPE_LABELS: Record<ArtifactType, string> = {
-  plugin: 'Plugin', skill: 'Skill', command: 'Command', agent: 'Agent', hook: 'Hook', 'mcp-server': 'MCP server',
-  'lsp-server': 'LSP server', 'output-style': 'Output style', workflow: 'Workflow', theme: 'Theme', monitor: 'Monitor',
-};
 
 /** Artifacts that pass the search and filters, best first, and how many results each filter value would give. */
 export function browse(artifacts: Artifact[], query: Query, { type, matches }: SearchResult) {
@@ -54,7 +49,7 @@ export function readQuery(search: string): Query {
   const params = new URLSearchParams(search);
   return {
     q: params.get('q') ?? '',
-    types: params.getAll('type').filter((type) => Object.hasOwn(TYPE_LABELS, type)),
+    types: params.getAll('type').filter((type) => Object.hasOwn(t.types, type)),
     categories: params.getAll('category').filter(Boolean),
   };
 }

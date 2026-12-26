@@ -1,6 +1,7 @@
 import { marked } from 'marked';
 import sanitizeHtml from 'sanitize-html';
 import { REPO_URL, sourceUrl } from './site.ts';
+import { t } from './strings.ts';
 
 /** Absolute link, resolved the way GitHub does it, or undefined if the link isn't allowed. */
 function resolveLink(href: string, file: string) {
@@ -35,7 +36,7 @@ export function renderMarkdown(markdown: string, file: string) {
     transformTags: {
       ...Object.fromEntries([1, 2, 3, 4, 5, 6].map((level) => [`h${level}`, heading(level)])),
       a: (tagName, { href }) => ({ tagName, attribs: linkAttributes(href, file) }),
-      img: (_tagName, { src, alt }) => ({ tagName: 'a', attribs: linkAttributes(src, file), text: alt || 'Image' }),
+      img: (_tagName, { src, alt }) => ({ tagName: 'a', attribs: linkAttributes(src, file), text: alt || t.page.image }),
     },
   });
 }

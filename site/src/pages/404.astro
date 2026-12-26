@@ -1,12 +1,13 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import { url } from '../site.ts';
+import { t } from '../strings.ts';
 ---
 
-<Layout title="Page not found · Dev Digest AI Marketplace" description="No plugin or artifact lives at this address.">
+<Layout title={t.pageTitle(t.notFound.title)} description={t.notFound.description}>
   <div class="message">
-    <h1>Page not found</h1>
-    <p>No plugin or artifact lives at this address. Search for it by what it does.</p>
-    <a class="button primary" href={url()}>Search the catalog</a>
+    <h1>{t.notFound.title}</h1>
+    <p>{t.notFound.text}</p>
+    <a class="button primary" href={url()}>{t.catalog.searchLabel}</a>
   </div>
 </Layout>

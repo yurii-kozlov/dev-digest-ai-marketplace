@@ -1,6 +1,7 @@
 ---
-import type { Run } from '../indexer/index.ts';
+import type { Run, RunKind } from '../indexer/index.ts';
 import { sourceUrl } from '../site.ts';
+import { t } from '../strings.ts';
 
 interface Props {
   runs: Run[];
@@ -9,18 +10,19 @@ interface Props {
 }
 
 const { runs, root } = Astro.props;
-const nothing = !runs.some(({ item }) => /^(Hook|Mod|MCP server|LSP server|Monitor|Bundled scripts)$/.test(item));
+const EXECUTABLE: RunKind[] = ['hook', 'mod', 'mcp-server', 'lsp-server', 'monitor', 'scripts'];
+const nothing = !runs.some(({ kind }) => EXECUTABLE.includes(kind));
 ---
 
 <section class="panel" id="can-run">
-  <h2>What this plugin can run</h2>
-  <p>Generated from the plugin's files. It is not a security review. Read the source before you install.</p>
-  {nothing && <p><strong>No hooks, servers or scripts found</strong></p>}
+  <h2>{t.runs.pluginTitle}</h2>
+  <p>{t.runs.notReview}</p>
+  {nothing && <p><strong>{t.runs.nothing}</strong></p>}
   {runs.length > 0 && (
     <ul class="runs">
-      {runs.map(({ item, name, lines, files }) => (
+      {runs.map(({ kind, name, lines, files }) => (
         <li>
-          <div><strong>{item}</strong>{name && <span class="run-name">{name}</span>}</div>
+          <div><strong>{t.runs.kinds[kind]}</strong>{name && <span class="run-name">{name}</span>}</div>
           <div>{lines.map(({ text, code }) => <p>{text} {code && <code>{code}</code>}</p>)}</div>
           <div>{files.map((file) => <p><a href={sourceUrl(file)}>{file.slice(root.length + 1)}</a></p>)}</div>
         </li>
