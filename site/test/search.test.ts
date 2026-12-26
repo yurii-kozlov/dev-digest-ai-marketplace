@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import synonyms from '../data/synonyms.json' with { type: 'json' };
 import typeWords from '../data/type-words.json' with { type: 'json' };
-import { browse, EMPTY_QUERY, readQuery, TYPE_LABELS, writeQuery } from '../src/browse.ts';
+import { browse, EMPTY_QUERY, readQuery, writeQuery } from '../src/browse.ts';
 import type { Artifact } from '../src/indexer/index.ts';
 import { createSearch, excerpt, highlight, withoutTypeWord, words } from '../src/search.ts';
+import { t } from '../src/strings.ts';
 
 type Row = [type: Artifact['type'], name: string, description: string, body?: string];
 const plugin = (name: string, category: string, keywords: string, description: string, parts: Row[]) =>
@@ -121,7 +122,7 @@ test('data files follow the rules', () => {
     assert.deepEqual(words(key), [key], `"${key}" must be one lowercase word without apostrophes`);
     assert.ok(values.length && values.every((value) => words(value)[0] === value), `values of "${key}"`);
   }
-  for (const type of Object.values(typeWords)) assert.ok(Object.hasOwn(TYPE_LABELS, type), type);
+  for (const type of Object.values(typeWords)) assert.ok(Object.hasOwn(t.types, type), type);
 });
 
 test('answers within 100 ms with 500 artifacts', () => {

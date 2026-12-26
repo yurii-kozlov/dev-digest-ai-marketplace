@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { browse, EMPTY_QUERY, type Query, readQuery, TYPE_LABELS, writeQuery } from '../browse.ts';
+import { browse, EMPTY_QUERY, type Query, readQuery, writeQuery } from '../browse.ts';
 import type { Artifact } from '../indexer/index.ts';
 import { createSearch, excerpt, highlight, withoutTypeWord } from '../search.ts';
 import { pageUrl, REPO_URL, url } from '../site.ts';
+import { t } from '../strings.ts';
 import { useCopy } from './useCopy.ts';
 
 interface Props {
@@ -45,7 +46,7 @@ export default function Catalog({ artifacts: initial, marketplace }: Props) {
   );
   const types = useMemo(() => {
     const present = new Set<string>(artifacts.map((artifact) => artifact.type));
-    return Object.entries(TYPE_LABELS).filter(([type]) => present.has(type));
+    return Object.entries(t.types).filter(([type]) => present.has(type));
   }, [artifacts]);
   const categories = useMemo(
     () => [...new Set(artifacts.map((artifact) => artifact.category).filter(Boolean))].sort(),
@@ -65,11 +66,12 @@ export default function Catalog({ artifacts: initial, marketplace }: Props) {
   const toggleType = (type: string) => update(type === found.type
     ? { q: dropTypeWord, types: query.types.filter((other) => other !== type) }
     : { types: toggled(query.types, type) });
+  const typeName = found.type ? t.types[found.type as keyof typeof t.types] : '';
   const total = full.length + partial.length;
-  const noun = !found.matches && activeTypes.every((type) => type === 'plugin') ? 'plugin' : 'artifact';
-  const countText = !total ? 'No matches'
-    : partial.length ? `${full.length} full ${full.length === 1 ? 'match' : 'matches'}, ${partial.length} partial`
-      : `${total} ${noun}${total === 1 ? '' : 's'}`;
+  const onlyPlugins = !found.matches && activeTypes.every((type) => type === 'plugin');
+  const countText = !total ? t.catalog.noMatches
+    : partial.length ? t.catalog.matches(full.length, partial.length)
+      : onlyPlugins ? t.catalog.plugins(total) : t.catalog.artifacts(total);
 
   const filter = (label: string, count: number, on: boolean, toggle: () => void, type?: string) => (
     <button key={label} type="button" className="filter" aria-pressed={on} onClick={toggle}>
@@ -86,7 +88,7 @@ export default function Catalog({ artifacts: initial, marketplace }: Props) {
     return (
       <li key={artifact.id} className="card">
         <div className="card-top">
-          <span className="badge" data-type={artifact.type}>{TYPE_LABELS[artifact.type]}</span>
+          <span className="badge" data-type={artifact.type}>{t.types[artifact.type]}</span>
           <span className="mono muted">
             {[artifact.type !== 'plugin' && artifact.plugin, artifact.version].filter(Boolean).join(' ')}
           </span>
@@ -99,9 +101,9 @@ export default function Catalog({ artifacts: initial, marketplace }: Props) {
         )}
         <div className="card-actions">
           <button type="button" className="ghost" title={command} onClick={() => copy(artifact.id, command)}>
-            {copied === artifact.id ? 'Command copied' : `Install ${artifact.plugin}`}
+            {copied === artifact.id ? t.copy.commandCopied : t.catalog.install(artifact.plugin)}
           </button>
-          <a className="button primary" href={pageUrl(artifact.id)} aria-label={`Open ${artifact.name}`}>Open</a>
+          <a className="button primary" href={pageUrl(artifact.id)} aria-label={t.catalog.openLabel(artifact.name)}>{t.catalog.open}</a>
         </div>
       </li>
     );
@@ -110,9 +112,9 @@ export default function Catalog({ artifacts: initial, marketplace }: Props) {
   return (
     <div className="catalog">
       <search className="search">
-        <label htmlFor="q" className="sr-only">Search the catalog</label>
+        <label htmlFor="q" className="sr-only">{t.catalog.searchLabel}</label>
         <input
-          id="q" type="search" autoComplete="off" placeholder="Describe what you need" value={query.q}
+          id="q" type="search" autoComplete="off" placeholder={t.catalog.searchPlaceholder} value={query.q}
           onChange={(event) => update({ q: event.target.value }, 'replaceState')}
         />
       </search>
@@ -121,23 +123,23 @@ export default function Catalog({ artifacts: initial, marketplace }: Props) {
         type="button" className="button filters-toggle" aria-expanded={filtersOpen} aria-controls="filters"
         onClick={() => setFiltersOpen(!filtersOpen)}
       >
-        {filtersOpen ? 'Hide filters' : 'Filters'}{filterCount > 0 && ` (${filterCount})`}
+        {filtersOpen ? t.filters.hide : t.filters.title}{filterCount > 0 && ` (${filterCount})`}
       </button>
 
-      <aside id="filters" className="filters" data-open={filtersOpen} aria-label="Filters">
+      <aside id="filters" className="filters" data-open={filtersOpen} aria-label={t.filters.title}>
         <div className="filters-head">
-          <h2>Filters</h2>
-          {filterCount > 0 && <button type="button" className="ghost" onClick={clearFilters}>Clear filters</button>}
+          <h2>{t.filters.title}</h2>
+          {filterCount > 0 && <button type="button" className="ghost" onClick={clearFilters}>{t.filters.clear}</button>}
         </div>
         <div role="group" aria-labelledby="filter-type">
-          <h3 id="filter-type">Type</h3>
+          <h3 id="filter-type">{t.filters.type}</h3>
           {types.map(([type, label]) => filter(
             label, typeCounts[type] ?? 0, activeTypes.includes(type), () => toggleType(type), type,
           ))}
         </div>
         {categories.length > 0 && (
           <div role="group" aria-labelledby="filter-category">
-            <h3 id="filter-category">Category</h3>
+            <h3 id="filter-category">{t.filters.category}</h3>
             {categories.map((category) => filter(
               category, categoryCounts[category] ?? 0, query.categories.includes(category),
               () => update({ categories: toggled(query.categories, category) }),
@@ -148,7 +150,7 @@ export default function Catalog({ artifacts: initial, marketplace }: Props) {
 
       <section className="results" aria-labelledby="results-title">
         <div>
-          <h1 id="results-title">{searching ? 'Search results' : 'Browse the catalog'}</h1>
+          <h1 id="results-title">{searching ? t.catalog.resultsTitle : t.catalog.browseTitle}</h1>
           <p className="muted" role="status">{countText}</p>
         </div>
 
@@ -156,13 +158,13 @@ export default function Catalog({ artifacts: initial, marketplace }: Props) {
           <div className="understood">
             {found.type && (
               <button
-                type="button" className="chip" aria-label={`Remove type filter: ${TYPE_LABELS[found.type as keyof typeof TYPE_LABELS]}`}
+                type="button" className="chip" aria-label={t.catalog.removeTypeChip(typeName)}
                 onClick={() => update({ q: dropTypeWord })}
               >
-                Type: {TYPE_LABELS[found.type as keyof typeof TYPE_LABELS]} <span aria-hidden="true">×</span>
+                {t.catalog.typeChip(typeName)} <span aria-hidden="true">×</span>
               </button>
             )}
-            {found.words.length > 0 && <span className="muted">Searching for <strong>{found.words.join(', ')}</strong></span>}
+            {found.words.length > 0 && <span className="muted">{t.catalog.searchingFor} <strong>{found.words.join(', ')}</strong></span>}
           </div>
         )}
 
@@ -173,28 +175,25 @@ export default function Catalog({ artifacts: initial, marketplace }: Props) {
           </ul>
           )}
           {partial.length > 0 && (<>
-            <h2>Partial matches</h2>
+            <h2>{t.catalog.partialTitle}</h2>
             <ul className="cards">{partial.map(card)}</ul>
           </>)}
         </>) : (
           <div className="card empty">
-            <h2>{searching ? `Nothing found for “${query.q.trim()}”` : 'Nothing found'}</h2>
-            <p>
-              Try fewer or different words. If the marketplace doesn’t have it yet, ask for it on GitHub.
-              Nothing is sent until you submit the issue there.
-            </p>
+            <h2>{searching ? t.nothingFound.titleFor(query.q.trim()) : t.nothingFound.title}</h2>
+            <p>{t.nothingFound.hint}</p>
             <div className="card-actions">
-              {filterCount > 0 && <button type="button" className="button" onClick={clearFilters}>Clear filters</button>}
+              {filterCount > 0 && <button type="button" className="button" onClick={clearFilters}>{t.filters.clear}</button>}
               <a
                 className="button primary"
-                href={`${REPO_URL}/issues/new?${new URLSearchParams({ title: `Plugin request: ${query.q.trim()}` })}`}
+                href={`${REPO_URL}/issues/new?${new URLSearchParams({ title: t.nothingFound.issueTitle(query.q.trim()) })}`}
               >
-                Request a plugin
+                {t.nothingFound.request}
               </a>
             </div>
           </div>
         )}
-        <span className="sr-only" role="status">{copied && 'Install command copied'}</span>
+        <span className="sr-only" role="status">{copied && t.copy.installCopied}</span>
       </section>
     </div>
   );

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { t } from '../strings.ts';
 
 /** Copies text and remembers for two seconds which `key` was copied. */
 export function useCopy() {
@@ -10,7 +11,7 @@ export function useCopy() {
     try {
       await navigator.clipboard.writeText(text);
     } catch {
-      window.prompt('Copy the command:', text);
+      window.prompt(t.copy.prompt, text);
       return;
     }
     setCopied(key);

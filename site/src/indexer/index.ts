@@ -4,8 +4,9 @@ import path from 'node:path';
 import { type ComponentType, readComponents } from './components.ts';
 import { type Detail, manifestLines } from './details.ts';
 import { asText, IndexError, isObject, type Json, PluginFiles } from './files.ts';
+import { t } from '../strings.ts';
 
-export type { Detail, Run } from './details.ts';
+export type { Detail, Run, RunKind } from './details.ts';
 export { IndexError };
 
 export interface Artifact {
@@ -81,7 +82,9 @@ async function indexPlugin(repo: string, entry: Json, name: string, warnings: st
     return [{
       artifact: { ...plugin, externalUrl: externalUrl(entry.source) },
       detail: {
-        facts: facts({ Author: authorOf(entry.author), License: asText(entry.license), 'Pinned to': asText(entry.source.sha) }),
+        facts: facts({
+          [t.facts.author]: authorOf(entry.author), [t.facts.license]: asText(entry.license), [t.facts.pinnedTo]: asText(entry.source.sha),
+        }),
         runs: [], content: null,
       },
     }];
@@ -100,7 +103,8 @@ async function indexPlugin(repo: string, entry: Json, name: string, warnings: st
   if (!plugin.description) files.warn(manifestFile, 'plugin has no description');
   const detail: Detail = {
     facts: facts({
-      Author: authorOf(manifest.author) || authorOf(entry.author), License: asText(manifest.license) || asText(entry.license),
+      [t.facts.author]: authorOf(manifest.author) || authorOf(entry.author),
+      [t.facts.license]: asText(manifest.license) || asText(entry.license),
     }),
     runs: [], content: null,
   };
@@ -116,11 +120,10 @@ async function indexPlugin(repo: string, entry: Json, name: string, warnings: st
   const declared = manifestLines(manifest);
   detail.runs = components.flatMap((component) => component.detail.runs);
   if (scripts.length) {
-    const text = `${scripts.length} ${scripts.length === 1 ? 'file' : 'files'}`;
-    detail.runs.push({ item: 'Bundled scripts', name: '', lines: [{ text }], files: scripts });
+    detail.runs.push({ kind: 'scripts', name: '', lines: [{ text: t.runs.files(scripts.length) }], files: scripts });
   }
   if (declared.length) {
-    detail.runs.push({ item: 'Network and dependencies', name: '', lines: declared, files: [files.repoPath(manifestFile)] });
+    detail.runs.push({ kind: 'manifest', name: '', lines: declared, files: [files.repoPath(manifestFile)] });
   }
   return [{ artifact: plugin, detail }, ...components.map(({ file, detail: own, ...component }): Indexed => ({
     artifact: {

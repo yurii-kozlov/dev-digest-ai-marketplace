@@ -6,6 +6,7 @@ import PageHead from '../../../../components/PageHead.astro';
 import Layout from '../../../../layouts/Layout.astro';
 import { renderMarkdown } from '../../../../markdown.ts';
 import { pageUrl, sourceUrl } from '../../../../site.ts';
+import { t } from '../../../../strings.ts';
 
 export async function getStaticPaths() {
   const { artifacts } = await loadCatalog();
@@ -29,28 +30,28 @@ const isConfig = ['hook', 'mcp-server', 'lsp-server', 'monitor', 'theme'].includ
 const shortPath = (file: string) => file.slice(root.length + 1);
 ---
 
-<Layout title={`${artifact.name} · ${plugin} · Dev Digest AI Marketplace`} description={artifact.description}>
+<Layout title={t.pageTitle(artifact.name, plugin)} description={artifact.description}>
   <PageHead artifact={artifact} />
   <div class="page">
     <div class="page-main">
       <section class="panel">
-        <h2>Install the parent plugin</h2>
+        <h2>{t.page.installParent}</h2>
         <CopyCommand
           client:load
-          label={`Installs ${plugin} and everything in it`}
+          label={t.page.installsAll(plugin)}
           command={`/plugin install ${plugin}@${marketplace.name}`}
         />
       </section>
       {runs.length > 0 && (
         <section class="panel">
-          <h2>What it can run</h2>
-          <p>Generated from the plugin's files. It is not a security review. Read the source before you install.</p>
+          <h2>{t.runs.artifactTitle}</h2>
+          <p>{t.runs.notReview}</p>
           <div>{runs.flatMap(({ lines }) => lines).map(({ text, code }) => <p>{text} {code && <code>{code}</code>}</p>)}</div>
         </section>
       )}
       {content && (
         <section class="panel">
-          <h2>{isConfig ? 'Configuration' : shortPath(content.file)}</h2>
+          <h2>{isConfig ? t.page.configuration : shortPath(content.file)}</h2>
           {content.markdown === null ? <pre tabindex="0">{content.raw}</pre> : (
             <FileView client:load>
               <div slot="rendered" class="markdown" set:html={renderMarkdown(content.markdown, content.file)} />
@@ -60,12 +61,12 @@ const shortPath = (file: string) => file.slice(root.length + 1);
         </section>
       )}
     </div>
-    <aside class="panel" aria-label="Details">
+    <aside class="panel" aria-label={t.page.details}>
       <dl>
-        {artifact.invocation && <><dt>Invocation</dt><dd><code>{artifact.invocation}</code></dd></>}
-        <dt>Plugin</dt><dd><a href={pageUrl(artifact.plugin)}>{artifact.plugin}</a> {artifact.version}</dd>
+        {artifact.invocation && <><dt>{t.facts.invocation}</dt><dd><code>{artifact.invocation}</code></dd></>}
+        <dt>{t.facts.plugin}</dt><dd><a href={pageUrl(artifact.plugin)}>{artifact.plugin}</a> {artifact.version}</dd>
         {facts.map(({ label, value }) => <><dt>{label}</dt><dd><code>{value}</code></dd></>)}
-        <dt>Source</dt><dd><a href={sourceUrl(artifact.sourcePath)}>{shortPath(artifact.sourcePath)}</a></dd>
+        <dt>{t.facts.source}</dt><dd><a href={sourceUrl(artifact.sourcePath)}>{shortPath(artifact.sourcePath)}</a></dd>
       </dl>
     </aside>
   </div>

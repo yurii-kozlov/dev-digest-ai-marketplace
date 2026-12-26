@@ -208,7 +208,7 @@ This block summarizes what the plugin's files declare:
 
 ## Build and deployment
 
-- **Pull requests:** a new job in `validate.yml` installs dependencies from the lockfile, runs the tests and builds the site. It has read-only permissions and doesn't deploy.
+- **Pull requests:** a separate `site.yml` workflow installs dependencies from the lockfile. Its "Build" and "Tests and types" jobs show up as two checks, apart from the plugin checks in `validate.yml`. It has read-only permissions and doesn't deploy.
 - **`main`:** a new `pages.yml` workflow builds and deploys. Only its deploy job gets `pages: write` and `id-token: write`.
 - Pin actions to a commit SHA, as `validate.yml` already does.
 - A failed build leaves the previous version online.

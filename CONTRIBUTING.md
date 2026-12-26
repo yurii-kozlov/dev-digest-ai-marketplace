@@ -47,6 +47,8 @@ npm ci
 npm run dev
 ```
 
+Texts that visitors see live in `site/src/strings.ts`, not in components.
+
 Before you open a pull request, run `npm test`, `npm run check` and `npm run build`. Every plugin change is also checked by the site build, which fails on broken files. See the [specification](docs/specs/marketplace-site.md).
 
 If a search misses a word that people use, add it to `site/data/synonyms.json`. A key is the beginning of a word, and its values are the English words to search for. Add a row for it to the table in `site/test/search.test.ts`.

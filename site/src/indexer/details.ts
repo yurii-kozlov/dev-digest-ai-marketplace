@@ -1,4 +1,6 @@
 import { asList, asText, isObject, type Json } from './files.ts';
+import type { ComponentType } from './components.ts';
+import { t } from '../strings.ts';
 
 /** Shown on pages only. Never part of the search index. */
 export interface Detail {
@@ -12,9 +14,11 @@ export interface Fact {
   value: string;
 }
 
+export type RunKind = ComponentType | 'mod' | 'scripts' | 'manifest';
+
 /** One row of "What this plugin can run". */
 export interface Run {
-  item: string;
+  kind: RunKind;
   name: string;
   lines: RunLine[];
   /** Repository paths. */
@@ -34,7 +38,7 @@ export interface Content {
   raw: string;
 }
 
-export const HIDDEN = '(value hidden)';
+export const HIDDEN = t.runs.hidden;
 
 const SECRET_NAME = String.raw`[\w-]*(?:token|secret|password|passwd|api[-_]?key|credential)[\w-]*`;
 const SECRET_KEY = new RegExp(`^(?:authorization|${SECRET_NAME})$`, 'i');
@@ -89,46 +93,45 @@ const commandLine = (config: Json) => [
 function variableLines(config: Json) {
   const lines: RunLine[] = [];
   const names = (value: unknown) => (isObject(value) ? Object.keys(value).join(', ') : '');
-  if (names(config.env)) lines.push({ text: 'Sets environment variables (values hidden):', code: names(config.env) });
-  if (names(config.headers)) lines.push({ text: 'Sends headers (values hidden):', code: names(config.headers) });
+  if (names(config.env)) lines.push({ text: t.runs.environment, code: names(config.env) });
+  if (names(config.headers)) lines.push({ text: t.runs.headers, code: names(config.headers) });
   return lines;
 }
 
 export function serverLines(config: Json) {
   const lines: RunLine[] = [];
-  if (asText(config.command)) lines.push({ text: 'Runs', code: commandLine(config) });
-  if (asText(config.url)) lines.push({ text: 'Connects to', code: redactText(asText(config.url)) });
+  if (asText(config.command)) lines.push({ text: t.runs.command, code: commandLine(config) });
+  if (asText(config.url)) lines.push({ text: t.runs.connects, code: redactText(asText(config.url)) });
   if (asText(config.headersHelper)) {
-    lines.push({ text: 'Runs to get headers:', code: redactText(asText(config.headersHelper)) });
+    lines.push({ text: t.runs.headersHelper, code: redactText(asText(config.headersHelper)) });
   }
   return [...lines, ...variableLines(config)];
 }
 
 function hookAction(hook: Json): RunLine {
   const type = asText(hook.type);
-  if (type === 'command') return { text: 'runs a command:', code: commandLine(hook) };
-  if (type === 'http') return { text: 'sends a request to', code: redactText(asText(hook.url)) };
-  if (type === 'prompt') return { text: 'asks a model:', code: redactText(asText(hook.prompt)) };
-  if (type === 'agent') return { text: 'starts an agent:', code: redactText(asText(hook.prompt)) };
-  if (type === 'mcp_tool') return { text: 'calls an MCP tool:', code: [hook.server, hook.tool].map(asText).filter(Boolean).join('/') };
-  return { text: `runs a hook of type "${type || 'unknown'}":`, code: JSON.stringify(redact(hook)) };
+  if (type === 'command') return { text: t.runs.hookActions.command, code: commandLine(hook) };
+  if (type === 'http') return { text: t.runs.hookActions.http, code: redactText(asText(hook.url)) };
+  if (type === 'prompt') return { text: t.runs.hookActions.prompt, code: redactText(asText(hook.prompt)) };
+  if (type === 'agent') return { text: t.runs.hookActions.agent, code: redactText(asText(hook.prompt)) };
+  if (type === 'mcp_tool') return { text: t.runs.hookActions.mcpTool, code: [hook.server, hook.tool].map(asText).filter(Boolean).join('/') };
+  return { text: t.runs.hookActions.other(type), code: JSON.stringify(redact(hook)) };
 }
 
 /** What the hooks of one event and matcher pair do. */
 export function hookLines(event: string, group: Json): RunLine[] {
-  const matcher = asText(group.matcher);
-  const when = `On ${event}${matcher && matcher !== '*' ? `, for ${matcher}` : ''},`;
+  const matcher = asText(group.matcher).replace(/^\*$/, '');
   return asList(group.hooks).filter(isObject).flatMap((hook) => {
     const { text, code } = hookAction(hook);
-    return [{ text: `${when} ${text}`, code }, ...variableLines(hook)];
+    return [{ text: t.runs.hook(event, matcher, text), code }, ...variableLines(hook)];
   });
 }
 
 const toolList = (value: unknown) => (Array.isArray(value) ? value.map(asText).filter(Boolean).join(', ') : asText(value));
 
 const SETTINGS: [key: string, label: string][] = [
-  ['model', 'Model'], ['effort', 'Effort'], ['argument-hint', 'Arguments'], ['context', 'Context'], ['agent', 'Agent'],
-  ['allowed-tools', 'Pre-approved tools'], ['tools', 'Allowed tools'], ['disallowedTools', 'Blocked tools'],
+  ['model', t.facts.model], ['effort', t.facts.effort], ['argument-hint', t.facts.arguments], ['context', t.facts.context], ['agent', t.facts.agent],
+  ['allowed-tools', t.facts.preApprovedTools], ['tools', t.facts.allowedTools], ['disallowedTools', t.facts.blockedTools],
 ];
 
 export const markdownFacts = (data: Json): Fact[] =>
@@ -145,8 +148,8 @@ export function loadCommands(body: string) {
 export function skillLines(data: Json, body: string) {
   const lines: RunLine[] = [];
   const tools = toolList(data['allowed-tools']);
-  if (tools) lines.push({ text: 'Pre-approved tools:', code: tools });
-  for (const command of loadCommands(body)) lines.push({ text: 'Runs when it loads:', code: redactText(command) });
+  if (tools) lines.push({ text: t.runs.preApprovedTools, code: tools });
+  for (const command of loadCommands(body)) lines.push({ text: t.runs.onLoad, code: redactText(command) });
   if (isObject(data.hooks)) {
     for (const [event, groups] of Object.entries(data.hooks)) {
       for (const group of asList(groups).filter(isObject)) lines.push(...hookLines(event, group));
@@ -159,8 +162,8 @@ export function agentLines(data: Json): RunLine[] {
   const tools = toolList(data.tools);
   const blocked = toolList(data.disallowedTools);
   return [
-    tools ? { text: 'Allowed tools:', code: tools } : { text: 'Inherits all tools' },
-    ...(blocked ? [{ text: 'Blocked tools:', code: blocked }] : []),
+    tools ? { text: t.runs.allowedTools, code: tools } : { text: t.runs.allTools },
+    ...(blocked ? [{ text: t.runs.blockedTools, code: blocked }] : []),
   ];
 }
 
@@ -173,7 +176,7 @@ export function manifestLines(manifest: Json) {
     const name = [value.name, value.marketplace].map(asText).filter(Boolean).join('@');
     return [name, asText(value.version)].filter(Boolean).join(' ');
   }).filter(Boolean).join(', ');
-  if (hosts) lines.push({ text: 'Hosts:', code: hosts });
-  if (dependencies) lines.push({ text: 'Depends on:', code: dependencies });
+  if (hosts) lines.push({ text: t.runs.hosts, code: hosts });
+  if (dependencies) lines.push({ text: t.runs.dependencies, code: dependencies });
   return lines;
 }
