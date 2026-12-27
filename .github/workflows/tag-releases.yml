@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
-      contents: write # push tags
+      contents: write # push tags and create releases
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -40,3 +40,26 @@ jobs:
             git tag -a "$tag" -m "$plugin $version"
             git push origin "refs/tags/$tag"
           done
+
+      # After the plugin tags, so that a marketplace release never points at untagged plugins.
+      - name: Release a new marketplace version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(jq -r .version .claude-plugin/marketplace.json)"
+          if ! git show-ref --verify --quiet "refs/tags/$tag"; then
+            git tag -a "$tag" -m "Marketplace ${tag#v}"
+            git push origin "refs/tags/$tag"
+          fi
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "$tag is already released"
+            exit 0
+          fi
+          {
+            echo "| Plugin | Version |"
+            echo "| :- | :- |"
+            for plugin in $(jq -r '.plugins[] | select(.source | type == "string") | .name' .claude-plugin/marketplace.json); do
+              echo "| $plugin | $(git show "$tag:plugins/$plugin/.claude-plugin/plugin.json" | jq -r .version) |"
+            done
+          } > "$RUNNER_TEMP/notes.md"
+          gh release create "$tag" --verify-tag --title "Marketplace ${tag#v}" --notes-file "$RUNNER_TEMP/notes.md"

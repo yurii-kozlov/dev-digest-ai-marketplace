@@ -19,7 +19,7 @@ class ReleaseTest(unittest.TestCase):
         self.write("docs/releases.md", "| Date | Plugin | Version | Changes |\n| :- | :- | :- | :- |\n")
         self.write("README.md", "plugins/demo/README.md\n")
         self.write(".claude-plugin/marketplace.json", json.dumps(
-            {"name": "m", "plugins": [{"name": "demo", "source": "./plugins/demo"}]}))
+            {"name": "m", "version": "1.0.0", "plugins": [{"name": "demo", "source": "./plugins/demo"}]}))
         self.write("plugins/demo/README.md", "# demo\n")
         self.write("plugins/demo/.claude-plugin/plugin.json", json.dumps(
             {"name": "demo", "version": "1.0.0", "dependencies": [{"name": "x", "version": "^1.0.0"}]}))
@@ -57,6 +57,30 @@ class ReleaseTest(unittest.TestCase):
         self.assertIn("- Add a skill\n", changelog)
         self.assertIn("| `demo` | `1.1.0` | Add a skill |", self.read("docs/releases.md"))
         self.assertEqual(self.run_script("check_marketplace.py").returncode, 0)
+
+    def test_bump_marketplace_changes_only_the_catalog_version(self):
+        done = self.run_script("release.py", "bump", "marketplace", "minor", "-m", "Release demo 1.1.0")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(json.loads(self.read(".claude-plugin/marketplace.json"))["version"], "1.1.0")
+        self.assertIn('"version": "1.0.0"', self.read("plugins/demo/.claude-plugin/plugin.json"))
+        self.assertIn("| `marketplace` | `1.1.0` | Release demo 1.1.0 |", self.read("docs/releases.md"))
+
+    def test_a_plugin_release_needs_a_marketplace_release(self):
+        self.run_script("release.py", "bump", "demo", "minor", "-m", "Add a skill")
+        self.commit_and_tag("1.1.0")
+        done = self.run_script("check_marketplace.py", "--base", "demo--v1.0.0")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("raise the marketplace version above 1.0.0", done.stderr)
+        self.run_script("release.py", "bump", "marketplace", "minor", "-m", "Release demo 1.1.0")
+        done = self.run_script("check_marketplace.py", "--base", "demo--v1.0.0")
+        self.assertEqual(done.returncode, 0, done.stderr)
+
+    def test_check_needs_a_marketplace_version(self):
+        catalog = self.read(".claude-plugin/marketplace.json").replace('"version": "1.0.0", ', "")
+        self.write(".claude-plugin/marketplace.json", catalog)
+        done = self.run_script("check_marketplace.py")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("version must look like 1.2.3", done.stderr)
 
     def test_bump_works_without_a_changelog(self):
         (self.root / "plugins/demo/CHANGELOG.md").unlink()

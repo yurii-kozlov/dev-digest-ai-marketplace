@@ -4,7 +4,8 @@
 Usage: check_marketplace.py [--base REF] [--allow-no-bump]
 
 --base REF        also compare with REF: changed plugins need a higher version,
-                  and removed plugins need an entry in `renames`
+                  removed plugins need an entry in `renames`, and a changed
+                  catalog or plugin version needs a higher marketplace version
 --allow-no-bump   skip the version comparison
 """
 import argparse
@@ -42,6 +43,8 @@ def check_files(catalog):
     errors = []
     root_readme = (ROOT / "README.md").read_text(encoding="utf-8")
     listed = set()
+    if parse_version(catalog.get("version")) is None:
+        errors.append(f"{CATALOG}: version must look like 1.2.3")
 
     for entry in catalog["plugins"]:
         name, source = entry["name"], entry["source"]
@@ -102,6 +105,7 @@ def check_against(base, catalog, allow_no_bump):
 
     if allow_no_bump:
         return errors
+    released = catalog != old_catalog
     for name in sorted(current):
         path = f"plugins/{name}/.claude-plugin/plugin.json"
         if not (ROOT / path).is_file():
@@ -113,6 +117,11 @@ def check_against(base, catalog, allow_no_bump):
         new = parse_version(json.loads((ROOT / path).read_text(encoding="utf-8")).get("version"))
         if old and new and new <= old:
             errors.append(f"{name}: plugin changed, raise its version above {'.'.join(map(str, old))}")
+        released = released or new != old
+    old = parse_version(old_catalog.get("version"))
+    new = parse_version(catalog.get("version"))
+    if released and old and new and new <= old:
+        errors.append(f"marketplace: the catalog or a plugin version changed, raise the marketplace version above {'.'.join(map(str, old))}")
     return errors
 
 

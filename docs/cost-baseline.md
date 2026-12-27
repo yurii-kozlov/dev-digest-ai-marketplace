@@ -16,6 +16,45 @@ The names and descriptions of skills and agents are in the context of every sess
 | `research-tools` | 145 |
 | **All four**, installed with `sdd-engineering` | **3,735** |
 
+## What one feature costs
+
+Measured on 2026-12-27 with the same versions and main model: one small feature, taken through the whole `sdd-engineering` workflow. **It used 1.49 million tokens, 57 thousand of them output, or about $1.91.**
+
+| Stage | Input | Cache write | Cache read | Output | Total tokens | Cost | Time |
+| :- | -: | -: | -: | -: | -: | -: | -: |
+| Spec | 16 | 56,727 | 163,846 | 12,346 | 232,935 | $0.52 | 1 min 46 s |
+| Plan | 16 | 48,443 | 162,933 | 15,023 | 226,415 | $0.47 | 1 min 50 s |
+| `run-plan` | 62 | 185,102 | 820,090 | 29,879 | 1,035,133 | $0.91 | 2 min 51 s |
+| **Whole workflow** | **94** | **290,272** | **1,146,869** | **57,248** | **1,494,483** | **$1.91** | **6 min 28 s** |
+| Same feature without plugins | 6 | 21,041 | 50,536 | 7,614 | 79,197 | $0.17 | 45 s |
+
+77% of the workflow's tokens are cache reads, which cost a twentieth of fresh input. Compare cost and output rather than the total.
+
+Who used them:
+
+| Agent | Model | Total tokens | Output | Cost |
+| :- | :- | -: | -: | -: |
+| Main sessions, all three stages | Sonnet | 756,229 | 14,368 | $0.59 |
+| `spec-creator` | Opus | 151,162 | 10,833 | $0.41 |
+| `implementation-planner` | Opus | 63,545 | 8,819 | $0.29 |
+| `implementer` | Sonnet | 269,227 | 11,063 | $0.24 |
+| `architecture-reviewer` | Sonnet | 53,524 | 2,538 | $0.09 |
+| `plan-verifier` | Sonnet | 87,687 | 5,453 | $0.14 |
+| Agent started by `/code-review` | Sonnet | 113,109 | 4,174 | $0.15 |
+
+**The feature.** Saved filters in an orders API: save a filter under a name, list, delete and apply it, in memory. The project is a plain Node.js server with three source files and five tests.
+
+**The setup.** Each stage ran in its own `claude -p` session, with all four plugins and without the user's settings. Nobody answered questions, so the agents took their recommended options. The comparison got the same request in one prompt.
+
+**The result.** The spec has 15 acceptance criteria. The code passed plan verification with no fix rounds, and all 29 tests pass. Without the plugins, Claude also delivered the feature, and its 17 tests pass. The two results were not graded against each other.
+
+What to keep in mind:
+
+- For this feature, the workflow cost about 12 times as much as asking Claude directly and used 7.5 times the output. That is why small changes should skip it.
+- This is one run of each variant, so it shows the order of magnitude, not an average.
+- It is close to the lowest cost: a tiny repository, one implementer group and no fix rounds. More code, groups or rounds cost more.
+- `/security-review` did not run, because the sample repository has no remote. In a normal repository it adds to the cost when the plan asks for it.
+
 ## What the evals cost and score
 
 Mean of 3 runs, or 5 for the `research-tools` cases. The score goes from 0 to 1.
@@ -40,7 +79,7 @@ What this does and doesn't show:
 - The plugins clearly change the result in four cases: the three about specs and plans, and `refactor-fat-component`. In two of them, `run-plan-lists-plans` and `draft-spec-blocks-run`, the prompt is a command that doesn't exist without the plugin, so a gap is expected.
 - In the other five, Claude does as well or nearly as well alone. For the two negative ones, that is the goal: they check that a plugin does no harm. `promote-shared-helper`, `review-nextjs-route` and `find-with-evidence` don't show a benefit and need harder tasks.
 - In `refactor-fat-component`, one grader sees only files written with the `Write` tool, which cost one run without the plugin a point.
-- `architecture-review` has no eval, and a full `run-plan`, from plan to verified code, has not been measured. It will cost far more than any case here.
+- `architecture-review` has no eval. The full workflow has no eval either, only the [single measured run](#what-one-feature-costs) above.
 
 ## Experiment: the researcher on Haiku
 
@@ -72,5 +111,14 @@ Run the suite as described in [CONTRIBUTING.md](../CONTRIBUTING.md#evals), and g
 ```bash
 claude --plugin-dir plugins/research-tools plugin details research-tools
 ```
+
+To measure a feature, run the workflow in a project of your own, then count each session's tokens from its transcript. Without `--project`, the script looks in the current directory:
+
+```bash
+python3 plugins/sdd-engineering/skills/workflow-retro/scripts/collect.py <session-id> \
+  --project <project-directory> --out metrics.json
+```
+
+`summary.tokens_all` has the totals, and `summary.by_agent_type` splits them by agent.
 
 Update the tables when a release changes a description, an agent's model or a skill's instructions.
