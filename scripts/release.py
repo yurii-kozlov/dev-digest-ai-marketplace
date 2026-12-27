@@ -3,10 +3,12 @@
 
 Usage:
   release.py bump PLUGIN {major,minor,patch} -m SUMMARY
+  release.py bump marketplace {major,minor,patch} -m SUMMARY
   release.py rollback PLUGIN VERSION -m REASON [--level {major,minor,patch}]
 
 bump      raise the version in plugin.json and add a row to docs/releases.md
-          and, if the plugin has a CHANGELOG.md, an entry to it
+          and, if the plugin has a CHANGELOG.md, an entry to it. With the name
+          "marketplace", raise the version in marketplace.json instead
 rollback  restore the plugin's files from the tag PLUGIN--vVERSION, then release
           them under a new, higher version. The level defaults to major if
           VERSION has a different major number, otherwise to patch.
@@ -20,11 +22,12 @@ import subprocess
 import sys
 from pathlib import Path
 
-from check_marketplace import ROOT, git, json_at, parse_version
+from check_marketplace import CATALOG, ROOT, git, json_at, parse_version
 
 HISTORY = ROOT / "docs" / "releases.md"
 TABLE_START = "| Date | Plugin | Version | Changes |\n| :- | :- | :- | :- |\n"
 CHANGELOG = "CHANGELOG.md"
+MARKETPLACE = "marketplace"
 LEVELS = ("major", "minor", "patch")
 
 
@@ -56,7 +59,7 @@ def with_version(text, new):
         # Dependencies can have a "version" too, so check that the right one changed.
         if json.loads(candidate) == expected:
             return candidate
-    raise ReleaseError("can't find the top-level version in plugin.json")
+    raise ReleaseError("can't find the top-level version")
 
 
 def with_history_row(plugin, version, summary):
@@ -147,8 +150,8 @@ def main():
     parser = argparse.ArgumentParser(description="Prepare a plugin release or rollback")
     commands = parser.add_subparsers(dest="command", required=True)
 
-    command = commands.add_parser("bump", help="raise a plugin's version")
-    command.add_argument("plugin")
+    command = commands.add_parser("bump", help="raise the version of a plugin or of the marketplace")
+    command.add_argument("plugin", help=f'plugin name, or "{MARKETPLACE}"')
     command.add_argument("level", choices=LEVELS)
     command.add_argument("-m", "--message", required=True, help="summary for the release history")
     command.set_defaults(run=bump)
@@ -162,6 +165,8 @@ def main():
 
     args = parser.parse_args()
     manifest_path = ROOT / "plugins" / args.plugin / ".claude-plugin" / "plugin.json"
+    if args.plugin == MARKETPLACE and args.command == "bump":
+        manifest_path = ROOT / CATALOG
     try:
         if not manifest_path.is_file():
             raise ReleaseError(f"no plugin named {args.plugin}")

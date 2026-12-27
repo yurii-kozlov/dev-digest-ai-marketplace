@@ -112,6 +112,8 @@ claude plugin list
 
 `--prune` also removes the dependencies that nothing else needs, so that they come from the stable channel too. Your specs, plans and `.sdd/` runs stay in your project. To return to the latest version, do the same with the two names swapped.
 
+To go back to one particular version of the whole marketplace, such as `v1.0.0`, [pin the marketplace to it](docs/releases.md#go-back-to-a-marketplace-version).
+
 ### Removing
 
 ```bash
@@ -159,7 +161,7 @@ plugins/<name>/                   One directory per plugin
 channels/stable.json              Versions in the stable channel
 evals/                            Eval cases that need several plugins together
 docs/releases.md                  Versioning, releases, channels, rollbacks and history
-docs/cost-baseline.md             What the plugins cost, eval results and the cost experiment
+docs/cost-baseline.md             What the plugins cost in tokens, eval results and the cost experiment
 docs/specs/                       Specifications of the site and the SDD plugins
 scripts/                          Marketplace checks, releases, the stable channel and smoke tests
 tests/                            Tests of the scripts and hooks
@@ -184,10 +186,11 @@ To add a plugin:
    claude plugin validate . --strict
    ```
 
-To change an existing plugin, also raise its version, or installed users won't get the change:
+To change an existing plugin, also raise its version, or installed users won't get the change. The marketplace version goes up with it:
 
 ```bash
 python3 scripts/release.py bump <plugin-name> patch -m "What changed"
+python3 scripts/release.py bump marketplace patch -m "Release <plugin-name> 1.0.1"
 ```
 
 [CONTRIBUTING.md](CONTRIBUTING.md) has all the rules, the tests to run, and how to work on the site.

@@ -10,7 +10,8 @@
 ## Rules
 
 - **Bump `version` in `plugin.json` on every plugin change.** Installed users don't receive a change until the version goes up. For a change that users don't need, such as a typo, a maintainer can add the `no-version-bump` label to the PR. See [Releases](docs/releases.md) for which number to raise and the scripts for releases and rollbacks.
-- Set `version` only in `plugin.json`, never in `marketplace.json`.
+- Set a plugin's `version` only in its `plugin.json`, never in its `marketplace.json` entry.
+- **Raise the marketplace `version`** at the top of `marketplace.json` when you release a plugin or change the catalog, once per pull request: `python3 scripts/release.py bump marketplace patch -m "What changed"`.
 - Don't reuse or silently drop a plugin name. When you rename or remove a plugin, add it to `renames` in `marketplace.json`: `"old": "new"`, or `"old": null` if it's gone.
 - Keep only `plugin.json` in a plugin's `.claude-plugin/`. Components such as `skills/`, `agents/` and `hooks/` go in the plugin root.
 - Plugins are copied when installed, so don't reference files outside the plugin directory. Use `${CLAUDE_PLUGIN_ROOT}` for bundled files in hooks and MCP configs, and `${CLAUDE_PLUGIN_DATA}` for data that must survive updates.
